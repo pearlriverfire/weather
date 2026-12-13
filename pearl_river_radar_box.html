@@ -533,7 +533,7 @@ body>*:not(#traffic):not(#alerts):not(script):not(style):not(svg){display:none!i
 <div id="mapClick"></div><div id="wpop"></div><div id="mlToast"></div><div id="mlDbg"></div>
 
 <div class="panel" id="traffic">
-  <div class="head"><div class="tag"><i class="dot"></i><span id="camIco" class="ico"></span><span id="camTagT">REGIONAL RADAR</span></div><span id="camTitle" style="align-self:center;padding-left:6px;font:800 27px var(--cond);letter-spacing:1.5px;white-space:nowrap;display:none"></span><span class="side" id="camSide" style="display:none"></span></div>
+  <div class="head"><div class="tag"><i class="dot"></i><span id="camIco" class="ico"></span><span id="camTagT">TRAFFIC CAM</span></div><span id="camTitle" style="align-self:center;padding-left:6px;font:800 27px var(--cond);letter-spacing:1.5px;white-space:nowrap;display:none"></span><span class="side" id="camSide" style="display:none"></span></div>
   <div class="camview">
     <video id="v0" muted playsinline autoplay></video>
     <video id="v1" muted playsinline autoplay></video>
@@ -1026,10 +1026,9 @@ const fmt=d=>new Date(d).toLocaleString([],{weekday:"short",hour:"numeric",minut
 const left=d=>{const m=Math.max(0,Math.round((Date.parse(d)-Date.now())/6e4));return m>=60?`${Math.floor(m/60)}h ${m%60}m left`:`${m} min left`};
 let ALBUSY=0;
 function watchInfo(p){
-  const R=String(p.description||""),bl=/primary threats include\.{0,3}\s*\n([\s\S]*?)(?=\n\s*\n|$)/i.exec(R),D=R.replace(/\s+/g," "),
-    m=bl?[0,bl[1].split(/\n/).map(x=>x.replace(/^[\s*]+/,"").replace(/[.\s]+$/,"")).filter(Boolean).map(x=>x.charAt(0).toLowerCase()+x.slice(1)).join("; ")]:/(?:primary threats include|threats include)\W*([^.]*?)(?:\.|$)/i.exec(D),
+  const D=String(p.description||"").replace(/\s+/g," "),m=/(?:primary threats include|threats include)\W*([^.]*?)(?:\.|$)/i.exec(D),
     ins=String(p.instruction||"").replace(/\s+/g," ").replace(/precautionary\/preparedness actions\.{0,3}\s*/gi,"").replace(/^for your protection,?\s*/i,"").split(/(?<=[.!?])\s+/)[0]||"";
-  const a=[];if(m)a.push("Primary threats include "+(bl?m[1]:m[1].toLowerCase().split(/,\s*|\s+and\s+/).filter(Boolean).join(", "))+".");
+  const a=[];if(m)a.push("Primary threats include "+m[1].toLowerCase().split(/,\s*|\s+and\s+/).filter(Boolean).join(", ")+".");
   a.push(ins&&ins.length<120?ins:"Stay weather aware and be ready to act.");
   return`<em class="wi">${a.map(esc).join(" ")}</em>`}
 async function loadAlerts(){
@@ -2272,7 +2271,7 @@ if(!out.cat&&rs&&rs.k)out.cat=rs.k;
   return out}
 let IMPR=null;const IMPC={k:"",rows:null,t:0};   // last good ratings for this location: used when a refresh cannot reach the outlooks
 const impWarm=()=>{impData().then(d=>{if(d&&!d.partial){IMPC.k=LOC.lat+","+LOC.lon;IMPC.rows=impRate(d);IMPC.t=Date.now()}}).catch(()=>{})};   // keeps the data loaded so the scene is ready the moment it is needed
-
+setInterval(impWarm,4*60e3);setTimeout(impWarm,15e3);
 async function prepImpact(){
   const k=LOC.lat+","+LOC.lon;let d=null;try{d=await impData()}catch(e){}
   const old=IMPC.k===k&&IMPC.rows&&Date.now()-IMPC.t<90*60e3?IMPC.rows:null;
@@ -2494,10 +2493,20 @@ async function advance(){
 setInterval(()=>{try{if(scenes.length&&curSc&&curSc.sec<3000&&Date.now()-lastShow>curSc.sec*1e3+9000){clearTimeout(schedT);advance()}}catch(e){}},3000);   // watchdog: if a feed ever overstays its time, move on
 async function rebuildScenes(){
   const v=++sceneVer;clearTimeout(schedT);nextP=null;nextIdx=-1;
-  BASE=[{type:"radar",sec:CFG.radarSeconds,tag:"REGIONAL RADAR",title:"",side:""},
+  const cams=await camsForLocation();if(v!==sceneVer)return;
+  scenes=[...cams.map(c=>({type:"cam",cam:c,sec:CFG.camSeconds,tag:"",title:"TRAFFIC CAM",side:c.name})),
+    {type:"radar",sec:CFG.radarSeconds,tag:"REGIONAL RADAR",title:"",side:""},
     {type:"vis",sec:CFG.satSeconds,tag:"REGIONAL VISIBLE SATELLITE",title:"",side:""},
-    {type:"sat",sec:CFG.satSeconds,tag:"REGIONAL IR SATELLITE",title:"",side:""}];
-  scenes=[...BASE];si=-1;curSc=null;syncAlertScenes(true);advance();
+    {type:"sat",sec:CFG.satSeconds,tag:"REGIONAL IR SATELLITE",title:"",side:""},
+    {type:"imp",sec:CFG.spcSeconds,tag:"STORM IMPACTS",title:"",side:""},
+    {type:"spc",sec:CFG.spcSeconds,tag:"SEVERE WEATHER OUTLOOK",title:"",side:"TODAY"},
+    {type:"tor",sec:CFG.spcSeconds,tag:"TORNADO THREAT",title:"",side:"TODAY"},
+    {type:"wnd",sec:CFG.spcSeconds,tag:"WIND THREAT",title:"",side:"TODAY"},
+    {type:"hal",sec:CFG.spcSeconds,tag:"HAIL THREAT",title:"",side:"TODAY"},
+    {type:"qpf",sec:CFG.spcSeconds,tag:"7-DAY RAINFALL FORECAST",title:"",side:""},
+    {type:"wpc",sec:CFG.spcSeconds,tag:"EXCESSIVE RAINFALL OUTLOOK",title:"",side:"TODAY"},
+    {type:"hrrr",sec:CFG.hrrrSeconds,tag:"FUTURE RADAR",title:"",side:""}];
+  BASE=scenes.slice();si=-1;curSc=null;impWarm();syncAlertScenes(true);advance();
 }
 
 
