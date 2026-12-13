@@ -409,6 +409,7 @@ const ctext=o=>{if(!o)return"";if(o.textDescription&&o.textDescription.trim())re
 async function loadWx(){
   const sts=await nwsStations();
   const rs=await Promise.allSettled(sts.map(st=>J(`https://api.weather.gov/stations/${st}/observations/latest`)));
+  const lastK=rs.filter(r=>r.status==="fulfilled").map(r=>r.value.properties).find(o=>o&&ctext(o)&&Date.now()-Date.parse(o.timestamp)<8*36e5);   // newest official report with a condition; the forecast is never shown as current weather
   const obs=rs.filter(r=>r.status==="fulfilled").map(r=>r.value.properties).filter(o=>o&&Date.now()-Date.parse(o.timestamp)<3*36e5);
   const newest=Math.max(0,...obs.filter(o=>num(o.temperature)!=null).map(o=>Date.parse(o.timestamp))),base=obs.find(o=>num(o.temperature)!=null&&newest-Date.parse(o.timestamp)<=20*60e3);
   if(base){
@@ -423,7 +424,7 @@ async function loadWx(){
   try{   // no recent NWS station report: the NWS hourly forecast for this point
     const pt=(await J(`https://api.weather.gov/points/${C.lat},${C.lon}`)).properties;
     const h=(await J(pt.forecastHourly)).properties.periods[0],m=/(\d+)/.exec(h.windSpeed||""),d=h.dewpoint&&h.dewpoint.value;
-    show({temp:h.temperature,cond:h.shortForecast,night:!h.isDaytime,mph:m?+m[1]:null,dir:h.windDirection||"",deg:null,gust:0,
+    show({temp:h.temperature,cond:lastK?ctext(lastK):"",night:lastK?/night/.test(lastK.icon||""):!h.isDaytime,mph:m?+m[1]:null,dir:h.windDirection||"",deg:null,gust:0,
       hum:h.relativeHumidity&&h.relativeHumidity.value,dew:d==null?null:F(d),pres:null,vis:null,feel:null,upd:"FORECAST DATA"});
   }catch(e){stationGet().then(d=>{if(d)paint({cond:"",night:isNight(),vis:null,...d})}).catch(()=>{})}   // NWS unreachable: still show the station
 }
