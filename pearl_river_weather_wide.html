@@ -21,21 +21,21 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 .head b span{font-weight:600;font-size:calc(22*var(--u));letter-spacing:calc(2.4*var(--u));color:#ffe3e8;margin-left:calc(16*var(--u))}
 .hr{text-align:right;width:calc(560*var(--u));flex:none;font:600 calc(16*var(--u))/1.25 var(--cond);letter-spacing:calc(1.2*var(--u));color:#ffe3e8;text-transform:uppercase}
 .hr div{white-space:nowrap}
-.body{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-columns:calc(440*var(--u)) calc(372*var(--u)) minmax(0,1fr);gap:calc(16*var(--u));padding:calc(14*var(--u)) calc(18*var(--u)) calc(16*var(--u))}
-.top{display:grid;grid-template-columns:calc(196*var(--u)) minmax(0,1fr);align-items:center;min-width:0}
+.body{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:calc(352*var(--u)) calc(282*var(--u)) minmax(0,1fr);gap:calc(12*var(--u));padding:calc(14*var(--u)) calc(14*var(--u)) calc(16*var(--u))}
+.top{display:grid;grid-template-columns:calc(168*var(--u)) minmax(0,1fr);align-items:center;min-width:0}
 .lf{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
-#ico{width:calc(180*var(--u));height:calc(156*var(--u));display:flex;align-items:center;justify-content:center}
-#ico svg{width:calc(180*var(--u));height:calc(156*var(--u));display:block;overflow:visible;filter:drop-shadow(0 calc(7*var(--u)) calc(9*var(--u)) rgba(0,0,0,.45))}
-#cond{width:100%;margin-top:calc(10*var(--u));text-align:center;text-transform:uppercase;font:700 calc(var(--fs,28)*var(--u))/1.05 var(--cond);letter-spacing:calc(1.2*var(--u));text-shadow:0 calc(2*var(--u)) calc(3*var(--u)) rgba(0,0,0,.4)}
+#ico{width:calc(164*var(--u));height:calc(150*var(--u));display:flex;align-items:center;justify-content:center}
+#ico svg{width:calc(164*var(--u));height:calc(150*var(--u));display:block;overflow:visible;filter:drop-shadow(0 calc(7*var(--u)) calc(9*var(--u)) rgba(0,0,0,.45))}
+#cond{width:100%;margin-top:calc(8*var(--u));text-align:center;text-transform:uppercase;font:700 calc(var(--fs,34)*var(--u))/1.05 var(--cond);letter-spacing:calc(1.2*var(--u));text-shadow:0 calc(2*var(--u)) calc(3*var(--u)) rgba(0,0,0,.4)}
 .rt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
-#temp{font:800 calc(104*var(--u))/.95 var(--num);letter-spacing:calc(-2*var(--u));text-shadow:0 calc(4*var(--u)) calc(9*var(--u)) rgba(0,0,0,.5);text-align:center;white-space:nowrap}
+#temp{font:800 calc(92*var(--u))/.95 var(--num);letter-spacing:calc(-2*var(--u));text-shadow:0 calc(4*var(--u)) calc(9*var(--u)) rgba(0,0,0,.5);text-align:center;white-space:nowrap}
 .feels{margin-top:calc(16*var(--u));text-align:center;white-space:nowrap}
 .feels span{display:block;font:600 calc(21*var(--u))/1 var(--cond);letter-spacing:calc(2.2*var(--u));color:var(--muted);text-transform:uppercase}
 .feels b{display:block;margin-top:calc(5*var(--u));font:800 calc(42*var(--u))/1 var(--num);color:#fff}
-.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:calc(8*var(--u));min-width:0}
-.m{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));padding:calc(8*var(--u)) calc(14*var(--u));min-width:0;display:flex;flex-direction:column;justify-content:center}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:calc(7*var(--u));min-width:0;min-height:0}
+.m{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));padding:calc(4*var(--u)) calc(12*var(--u));min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
 .m.w2{grid-column:span 2}
-.m label{display:block;font:600 calc(18*var(--u))/1.1 var(--cond);letter-spacing:calc(1.8*var(--u));color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.m label{display:block;font:600 calc(17*var(--u))/1.1 var(--cond);letter-spacing:calc(1.2*var(--u));color:var(--muted);text-transform:uppercase;white-space:nowrap}
 .m strong{display:flex;align-items:baseline;gap:calc(6*var(--u));margin-top:calc(4*var(--u));font:800 calc(var(--fs,29)*var(--u))/1.15 var(--num);white-space:nowrap}
 .m strong small{font:700 calc(16*var(--u))/1 var(--cond);letter-spacing:calc(1.4*var(--u));color:var(--muted)}
 #warrow{width:calc(26*var(--u));height:calc(26*var(--u));align-self:center;transition:transform .6s;flex:none}
@@ -44,18 +44,18 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 .fcw{display:flex;flex-direction:column;min-width:0;min-height:0}
 .fh{flex:none;display:flex;align-items:center;padding:0 calc(14*var(--u));height:calc(30*var(--u));background:linear-gradient(90deg,var(--red2),var(--red))}
 .fh b{font:800 calc(22*var(--u))/1 var(--cond);letter-spacing:calc(2.2*var(--u));text-transform:uppercase}
-#fc{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(6*var(--u));margin-top:calc(6*var(--u))}
-.fr{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(10*var(--u)) calc(4*var(--u)) calc(12*var(--u));background:rgba(255,255,255,.07);min-width:0}
+#fc{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(5*var(--u));margin-top:calc(6*var(--u))}
+.fr{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(10*var(--u)) calc(2*var(--u)) calc(12*var(--u));background:rgba(255,255,255,.07);min-width:0}
 .fr.we{background:linear-gradient(180deg,rgba(150,172,214,.42),rgba(150,172,214,.16))}
-.fd{text-align:center;font:800 calc(25*var(--u))/1 var(--cond);letter-spacing:calc(1.6*var(--u));text-transform:uppercase;white-space:nowrap}
+.fd{text-align:center;font:800 calc(23*var(--u))/1 var(--cond);letter-spacing:calc(1.6*var(--u));text-transform:uppercase;white-space:nowrap}
 .fd small{display:block;margin-top:calc(3*var(--u));font:600 calc(16*var(--u))/1 var(--cond);letter-spacing:calc(1.2*var(--u));color:var(--muted);min-height:calc(16*var(--u))}
-.fi svg{width:calc(80*var(--u));height:calc(80*var(--u));display:block;filter:drop-shadow(0 calc(4*var(--u)) calc(5*var(--u)) rgba(0,0,0,.4))}
+.fi svg{width:calc(70*var(--u));height:calc(70*var(--u));display:block;filter:drop-shadow(0 calc(4*var(--u)) calc(5*var(--u)) rgba(0,0,0,.4))}
 .ft{width:100%;min-width:0;text-align:center}
-.th{font:800 calc(33*var(--u))/1 var(--num);white-space:nowrap}
+.th{display:flex;justify-content:center;gap:calc(9*var(--u));font:800 calc(29*var(--u))/1 var(--num);white-space:nowrap}
 .th .hi{color:var(--hi)}.th .lo{color:var(--lo)}.th i{font-style:normal;color:var(--muted);font-weight:700;margin:0 calc(2*var(--u))}
-.tb{display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--u));margin-top:calc(9*var(--u));font:700 calc(18*var(--u))/1 var(--cond);letter-spacing:calc(.6*var(--u));color:#dfe8fa;white-space:nowrap}
+.tb{display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--u));margin-top:calc(9*var(--u));font:700 calc(20*var(--u))/1 var(--cond);letter-spacing:calc(.3*var(--u));color:#dfe8fa;white-space:nowrap}
 .tb span{display:inline-flex;align-items:center;gap:calc(5*var(--u))}
-.tb svg{width:calc(17*var(--u));height:calc(17*var(--u));flex:none}
+.tb svg{width:calc(19*var(--u));height:calc(19*var(--u));flex:none}
 .fr.ld,.m.ld{opacity:.55}
 .nofx,.nofx *{animation:none!important}
 /* animated weather icons (same set as the broadcast overlay) */
@@ -98,10 +98,10 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
       <div class="rt"><div id="temp">--°</div><div class="feels"><span>Feels like</span><b id="feel">--°</b></div></div>
     </div>
     <div class="metrics">
-      <div class="m wind"><label id="windL">Wind</label><strong id="windS"><svg id="warrow" viewBox="0 0 24 24"><path d="M12 2l7 18-7-5-7 5z" fill="#ffc72c"/></svg><span id="wind">--</span></strong></div>
+      <div class="m wind w2"><label id="windL">Wind</label><strong id="windS"><svg id="warrow" viewBox="0 0 24 24"><path d="M12 2l7 18-7-5-7 5z" fill="#ffc72c"/></svg><span id="wind">--</span></strong></div>
+      <div class="m w2"><label>Pressure</label><strong id="pres">--</strong></div>
       <div class="m"><label>Humidity</label><strong id="hum">--</strong></div>
       <div class="m"><label>Dew Point</label><strong id="dew">--</strong></div>
-      <div class="m"><label>Pressure</label><strong id="pres">--</strong></div>
       <div class="m" id="visBox"><label>Visibility</label><strong id="vis">--</strong></div>
       <div class="m" id="rainBox"><label>Rain Total</label><strong id="rain">--</strong></div>
     </div>
@@ -116,7 +116,7 @@ const C={label:"PEARL RIVER, LA",lat:30.404876,lon:-89.775481,
   nws:["KASD","KHSA","KNEW"],                                  // closest official NWS / NOAA stations (used when Station 111 is silent)
   call:"GW6059",relay:"https://aprs-relay.mitchellgeissler.workers.dev/",   // Station 111 (CWOP / aprs.fi) through your relay
   src:"SOURCE: STATION 111 - PEARL RIVER, LA",maxAge:20*60,      // station report older than 20 minutes -> NWS
-  nwsEvery:3*60e3,stnEvery:55e3,fcEvery:15*60e3,days:4};
+  nwsEvery:3*60e3,stnEvery:55e3,fcEvery:15*60e3,days:6};
 /* ------------------------------------ helpers ------------------------------------ */
 const $=i=>document.getElementById(i);
 const J=async u=>{let t;try{const r=await Promise.race([fetch(u,{cache:"no-store"}),new Promise((_,j)=>{t=setTimeout(()=>j(new Error("timeout")),15e3)})]);if(!r.ok)throw 0;return await Promise.race([r.json(),new Promise((_,j)=>setTimeout(()=>j(new Error("timeout")),15e3))])}finally{clearTimeout(t)}};
@@ -272,7 +272,7 @@ function fitIcon(v){
       [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].forEach(([px,py])=>{const q=new DOMPoint(px,py).matrixTransform(m);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)})});
     v.classList.remove("nofx");if(!(x1>x0))return;
     if(v.querySelector(".wi-rain,.wi-snow,.wi-dust"))y1+=26;
-    const w=x1-x0,h=y1-y0,side=Math.max(w,h*180/156)*1.06,sh=side*156/180;   // the icon area is 180 x 156
+    const w=x1-x0,h=y1-y0,side=Math.max(w,h*164/150)*1.06,sh=side*150/164;   // the icon area is 164 x 150
     v.setAttribute("viewBox",`${(x0+x1)/2-side/2} ${(y0+y1)/2-sh/2} ${side} ${sh}`);
   }catch(e){}}
 const esc=s=>String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -337,7 +337,7 @@ function paint(w){
   $("ico").innerHTML=icon(w.cond,w.night);fitIcon($("ico").firstElementChild);
   $("temp").textContent=Math.round(w.temp)+"°";
   $("feel").textContent=Math.round(w.feel==null?w.temp:w.feel)+"°";
-  $("cond").textContent=w.cond||"—";fitTxt($("cond"),28,14);
+  $("cond").textContent=w.cond||"—";fitTxt($("cond"),34,15);
   WS={mph:w.mph,dir:w.dir,deg:w.deg,gust:w.gust||0};if(!WS.gust)showGust=false;renderWind();
   $("hum").textContent=w.hum==null?"--":Math.round(w.hum)+"%";
   $("dew").textContent=w.dew==null?"--":Math.round(w.dew)+"°";
@@ -345,6 +345,7 @@ function paint(w){
   $("vis").innerHTML=w.vis==null?"--":unit(Math.round(w.vis),"MILES");
   $("rain").innerHTML=w.rain==null?"--":unit(w.rain.toFixed(2),"IN");
   $("rainBox").style.display=w.stn?"":"none";$("visBox").classList.toggle("w2",!w.stn);   // rain total only when Station 111 is the source
+  $("visBox").classList.toggle("w2",!w.stn);
   $("src").textContent=w.src||"SOURCE: NATIONAL WEATHER SERVICE";$("upd").textContent=w.upd||"";
   document.querySelectorAll(".m strong").forEach(e=>{e.style.removeProperty("--fs");if(e.id==="windS"||e.scrollWidth>e.clientWidth+1)fitTxt(e,29,14)});
   {const s=$("src");s.style.fontSize="";let z=16;calcU();while(s.scrollWidth>s.clientWidth+1&&z>9){z-=.5;s.style.fontSize=z*U+"px"}}
@@ -399,10 +400,10 @@ async function loadForecast(){
         wind:wtxt(p.windDirection,p.windSpeed),pop:Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0}});
     if(!list.length)return;
     $("fc").innerHTML=list.map(f=>`<div class="fr${f.we?" we":""}"><div class="fd">${f.label}${f.sub?`<small>${f.sub}</small>`:""}</div><div class="fi">${icon(f.sum,f.night)}</div>
-      <div class="ft"><div class="th">${f.hi!=null?`<span class="hi">${Math.round(f.hi)}°</span>`:""}${f.hi!=null&&f.lo!=null?"<i>/</i>":""}${f.lo!=null?`<span class="lo">${Math.round(f.lo)}°</span>`:""}</div>
+      <div class="ft"><div class="th">${f.hi!=null?`<span class="hi">${Math.round(f.hi)}°</span>`:""}${f.hi!=null&&f.lo!=null?"":""}${f.lo!=null?`<span class="lo">${Math.round(f.lo)}°</span>`:""}</div>
       <div class="tb"><span>${DROP}${f.pop}%</span>${f.wind?`<span>${WIND}${esc(f.wind)}</span>`:""}</div></div></div>`).join("");
-    document.querySelectorAll("#fc .tb").forEach(e=>{e.style.fontSize="";let z=18;calcU();while(e.scrollWidth>e.parentNode.clientWidth+1&&z>10){z-=.5;e.style.fontSize=z*U+"px"}});
-    document.querySelectorAll("#fc .fr").forEach(r=>{const t=r.querySelector(".th");t.style.fontSize="";let z=33;calcU();const w=r.querySelector(".ft").clientWidth;while(t.scrollWidth>w+1&&z>18){z-=.5;t.style.fontSize=z*U+"px"}});
+    document.querySelectorAll("#fc .tb").forEach(e=>{e.style.fontSize="";let z=20;calcU();while(e.scrollWidth>e.parentNode.clientWidth+1&&z>10){z-=.5;e.style.fontSize=z*U+"px"}});
+    document.querySelectorAll("#fc .fr").forEach(r=>{const t=r.querySelector(".th");t.style.fontSize="";let z=29;calcU();const w=r.querySelector(".ft").clientWidth;while(t.scrollWidth>w+1&&z>14){z-=.5;t.style.fontSize=z*U+"px"}});
     postH();
   }catch(e){}
 }
