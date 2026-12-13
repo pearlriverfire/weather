@@ -125,10 +125,14 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 @keyframes wi_flashbg{0%,78%,100%{opacity:0}80%{opacity:.55}82%{opacity:.1}84%{opacity:.6}92%{opacity:0}}
 @keyframes wi_tw{0%,100%{opacity:.25}50%{opacity:1}}
 @keyframes wi_fog{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
+.head .tt{display:flex;align-items:center;gap:calc(12*var(--u))}
+.thi{width:calc(44*var(--u));height:calc(44*var(--u));flex:none;display:block;overflow:visible}
+.thi .mc{transform-origin:16px 23px;animation:icMerc 4.5s ease-in-out infinite}
+@keyframes icMerc{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
 </style></head>
 <body>
 <div class="wrap"><div class="box" id="box">
-  <div class="head"><b>Pearl River, LA</b><div class="hr"><div id="src">SOURCE: NATIONAL WEATHER SERVICE</div><div id="upd">UPDATING…</div></div></div>
+  <div class="head"><div class="tt"><svg class="thi" viewBox="0 0 32 32"><path d="M12 17.2V6a4 4 0 0 1 8 0v11.2a7 7 0 1 1-8 0z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="23" r="3.6" fill="#fff"/><rect class="mc" x="14.8" y="8" width="2.4" height="15" rx="1.2" fill="#fff"/><path d="M23.5 8h4M23.5 13h3M23.5 18h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><b>Pearl River, LA</b></div><div class="hr"><div id="src">SOURCE: NATIONAL WEATHER SERVICE</div><div id="upd">UPDATING…</div></div></div>
   <div class="body">
     <div class="top">
       <div class="lf"><div id="ico"></div><div id="cond">Loading</div></div>
@@ -396,6 +400,12 @@ async function show(w){   // one paint per refresh: Station 111 when it is repor
 let _sts=null;
 async function nwsStations(){   // the NWS's own nearest-station list for this point (the station weather.gov shows for the ZIP code); the configured list is the fallback
   return C.nws}   // Slidell Airport (KASD) only: the same observation weather.gov shows for Pearl River
+const ctext=o=>{if(!o)return"";if(o.textDescription&&o.textDescription.trim())return o.textDescription.trim();   // KASD sometimes posts a report with no text: rebuild it the way weather.gov does
+  const m=/\/icons\/land\/(?:day|night)\/([a-z_]+)/.exec(o.icon||"");const k=m?m[1].replace(/^wind_/,""):"";
+  const T={skc:"Clear",few:"A Few Clouds",sct:"Partly Cloudy",bkn:"Mostly Cloudy",ovc:"Overcast",fog:"Fog/Mist",haze:"Haze",smoke:"Smoke",rain:"Rain",snow:"Snow",tsra:"Thunderstorm"};
+  if(T[k])return T[k];
+  const cl=(o.cloudLayers||[]).map(l=>l.amount).filter(Boolean);const a=cl.length?cl[cl.length-1]:"";
+  return {CLR:"Clear",SKC:"Clear",FEW:"A Few Clouds",SCT:"Partly Cloudy",BKN:"Mostly Cloudy",OVC:"Overcast"}[a]||(k?k.charAt(0).toUpperCase()+k.slice(1):"")};
 async function loadWx(){
   const sts=await nwsStations();
   const rs=await Promise.allSettled(sts.map(st=>J(`https://api.weather.gov/stations/${st}/observations/latest`)));
@@ -405,8 +415,8 @@ async function loadWx(){
     const pick=f=>{for(const o of obs){const x=num(o[f]);if(x!=null)return x}return null};
     const wo=obs.find(o=>num(o.windSpeed)!=null)||{},ws=num(wo.windSpeed),wd=num(wo.windDirection),g=num(wo.windGust);
     const p=pick("barometricPressure"),vi=pick("visibility"),d=pick("dewpoint"),c=num(base.temperature),f=num(base.heatIndex)??num(base.windChill);
-    const co=(base.textDescription&&Date.now()-Date.parse(base.timestamp)<90*60e3?base:null)||obs.find(o=>o.textDescription&&Date.now()-Date.parse(o.timestamp)<90*60e3)||obs.find(o=>o.textDescription)||base;
-    return show({temp:F(c),cond:co.textDescription,night:/night/.test(co.icon||base.icon||(obs.find(o=>o.icon)||{}).icon||""),
+    const co=(ctext(base)&&Date.now()-Date.parse(base.timestamp)<90*60e3?base:null)||obs.find(o=>ctext(o)&&Date.now()-Date.parse(o.timestamp)<90*60e3)||obs.find(o=>ctext(o))||base;
+    return show({temp:F(c),cond:ctext(co),night:/night/.test(co.icon||base.icon||(obs.find(o=>o.icon)||{}).icon||""),
       mph:ws==null?null:Math.round(ws/1.609),dir:wd==null?"":DIRS[Math.round(wd/22.5)%16],deg:wd,gust:g?Math.round(g/1.609):0,
       hum:pick("relativeHumidity"),dew:d==null?null:F(d),pres:p==null?null:p/3386.389,vis:vi==null?null:vi/1609.34,feel:f==null?null:F(f),
       src:"SOURCE: NATIONAL WEATHER SERVICE",upd:"UPDATED "+new Date(base.timestamp).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).toUpperCase()})}
