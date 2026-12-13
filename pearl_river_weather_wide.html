@@ -375,7 +375,7 @@ setInterval(()=>{if(!(WS.gust>0)){if(showGust){showGust=false;renderWind()}retur
   setTimeout(()=>{showGust=!showGust;renderWind();L.style.opacity=S.style.opacity=1},320)},10000);   // every 10 s: Wind <-> Wind Gusts
 const unit=(v,u)=>`${v} <small>${u}</small>`;
 function paint(w){
-  $("ico").innerHTML=icon(w.cond,w.night);fitIcon($("ico").firstElementChild);
+  $("ico").innerHTML=icon(w.ico||w.cond,w.night);fitIcon($("ico").firstElementChild);
   $("temp").textContent=Math.round(w.temp)+"°";
   $("feel").textContent=Math.round(w.feel==null?w.temp:w.feel)+"°";
   $("cond").textContent=w.cond||"—";fitTxt($("cond"),34,15);
@@ -406,6 +406,10 @@ const ctext=o=>{if(!o)return"";if(o.textDescription&&o.textDescription.trim())re
   if(T[k])return T[k];
   const cl=(o.cloudLayers||[]).map(l=>l.amount).filter(Boolean);const a=cl.length?cl[cl.length-1]:"";
   return {CLR:"Clear",SKC:"Clear",FEW:"A Few Clouds",SCT:"Partly Cloudy",BKN:"Mostly Cloudy",OVC:"Overcast"}[a]||(k?k.charAt(0).toUpperCase()+k.slice(1):"")};
+const nwsIc=(u,fb)=>{const m=/\/icons\/land\/(?:day|night)\/([^?]+)/.exec(u||"");if(!m)return fb;   // the NWS's own icon code decides the picture, so it matches weather.gov
+  const T={skc:"Clear",few:"A Few Clouds",sct:"Partly Cloudy",bkn:"Mostly Cloudy",ovc:"Overcast",wind_skc:"Fair and Windy",wind_few:"A Few Clouds and Windy",wind_sct:"Partly Cloudy and Windy",wind_bkn:"Mostly Cloudy and Windy",wind_ovc:"Overcast and Windy",snow:"Snow",rain_snow:"Rain Snow Mix",rain_sleet:"Sleet",snow_sleet:"Sleet",fzra:"Freezing Rain",rain_fzra:"Freezing Rain",snow_fzra:"Freezing Rain",sleet:"Sleet",rain:"Rain",rain_showers:"Rain Showers",rain_showers_hi:"Showers",tsra:"Thunderstorm",tsra_sct:"Scattered Thunderstorms",tsra_hi:"Thunderstorm in Vicinity",tornado:"Tornado",hurricane:"Hurricane",tropical_storm:"Tropical Storm",dust:"Dust",smoke:"Smoke",haze:"Haze",hot:"Hot",cold:"Cold",blizzard:"Blizzard",fog:"Fog/Mist"};
+  const L=m[1].split("/").map(x=>T[x.split(",")[0]]).filter(Boolean);if(!L.length)return fb;
+  return L.find(x=>/rain|shower|storm|snow|sleet|freez|tornado|hurricane|tropical|blizzard/i.test(x))||L[0]};   // rain/showers win over fog
 async function loadWx(){
   const sts=await nwsStations();
   const rs=await Promise.allSettled(sts.map(st=>J(`https://api.weather.gov/stations/${st}/observations/latest`)));
@@ -417,14 +421,14 @@ async function loadWx(){
     const wo=obs.find(o=>num(o.windSpeed)!=null)||{},ws=num(wo.windSpeed),wd=num(wo.windDirection),g=num(wo.windGust);
     const p=pick("barometricPressure"),vi=pick("visibility"),d=pick("dewpoint"),c=num(base.temperature),f=num(base.heatIndex)??num(base.windChill);
     const co=(ctext(base)&&Date.now()-Date.parse(base.timestamp)<90*60e3?base:null)||obs.find(o=>ctext(o)&&Date.now()-Date.parse(o.timestamp)<90*60e3)||obs.find(o=>ctext(o))||base;
-    return show({temp:F(c),cond:ctext(co),night:/night/.test(co.icon||base.icon||(obs.find(o=>o.icon)||{}).icon||""),
+    return show({temp:F(c),cond:ctext(co),ico:nwsIc(co.icon,ctext(co)),night:/night/.test(co.icon||base.icon||(obs.find(o=>o.icon)||{}).icon||""),
       mph:ws==null?null:Math.round(ws/1.609),dir:wd==null?"":DIRS[Math.round(wd/22.5)%16],deg:wd,gust:g?Math.round(g/1.609):0,
       hum:pick("relativeHumidity"),dew:d==null?null:F(d),pres:p==null?null:p/3386.389,vis:vi==null?null:vi/1609.34,feel:f==null?null:F(f),
       src:"SOURCE: NATIONAL WEATHER SERVICE",upd:"UPDATED "+new Date(base.timestamp).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).toUpperCase()})}
   try{   // no recent NWS station report: the NWS hourly forecast for this point
     const pt=(await J(`https://api.weather.gov/points/${C.lat},${C.lon}`)).properties;
     const h=(await J(pt.forecastHourly)).properties.periods[0],m=/(\d+)/.exec(h.windSpeed||""),d=h.dewpoint&&h.dewpoint.value;
-    show({temp:h.temperature,cond:lastK?ctext(lastK):"",night:lastK?/night/.test(lastK.icon||""):!h.isDaytime,mph:m?+m[1]:null,dir:h.windDirection||"",deg:null,gust:0,
+    show({temp:h.temperature,cond:lastK?ctext(lastK):"",ico:lastK?nwsIc(lastK.icon,ctext(lastK)):"",night:lastK?/night/.test(lastK.icon||""):!h.isDaytime,mph:m?+m[1]:null,dir:h.windDirection||"",deg:null,gust:0,
       hum:h.relativeHumidity&&h.relativeHumidity.value,dew:d==null?null:F(d),pres:null,vis:null,feel:null,upd:"FORECAST DATA"});
   }catch(e){stationGet().then(d=>{if(d)paint({cond:"",night:isNight(),vis:null,...d})}).catch(()=>{})}   // NWS unreachable: still show the station
 }
@@ -451,7 +455,7 @@ async function loadForecast(){
       const d=new Date(k+"T12:00:00Z"),pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value;
       return{label:k===today?(tonight?"TONIGHT":"TODAY"):new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"UTC"}).format(d).toUpperCase(),
         sub:k===today?"":new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(d).toUpperCase(),
-        we:[0,6].includes(d.getUTCDay()),sum:p.shortForecast,night:!p.isDaytime,
+        we:[0,6].includes(d.getUTCDay()),sum:nwsIc(p.icon,p.shortForecast),night:!p.isDaytime,
         hi:tonight?null:p.temperature,lo:tonight?p.temperature:((day&&night)?night.temperature:null),
         wind:(p.windDirection||"")+" "+String(p.windSpeed||"").trim(),pop:Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0}});
     if(!list.length)return;
