@@ -243,10 +243,10 @@ const dustp=()=>[0,1,2,3,4,5].map(i=>`<circle class="wi-dust" cx="${34+i*8}" cy=
   if(has(/tornado|funnel/))k="tor";
   else if(has(/hurricane/))k="hur";
   else if(has(/tropical (storm|depression)/))k="ts";
-  else if(has(/thunder|t-?storm|storm/))k=has(/severe|heavy|damag/)?"tsh":has(/scatter|isolat|chance|slight|few/)?"tsc":"tst";
+  else if(has(/thunder|t-?storm|storm/)&&!has(/dust|sand/))k=has(/severe|heavy|damag/)?"tsh":has(/scatter|isolat|chance|slight|few|vicinity/)?"tsc":"tst";
   else if(has(/blizzard/))k="bliz";
   else if(has(/freezing (rain|drizzle)|ice storm|glaze/))k="fzra";
-  else if(has(/sleet|ice pellet/))k="ip";
+  else if(has(/sleet|ice pellet|ice crystal|hail|snow grain|snow pellet/))k="ip";
   else if(has(/(rain|drizzle|shower).*(snow|flurr)|(snow|flurr).*(rain|drizzle|shower)|wintry mix|rain\/snow/))k="mix";
   else if(has(/snow shower|flurr/))k="snsh";
   else if(has(/snow/))k="sn";
@@ -254,7 +254,7 @@ const dustp=()=>[0,1,2,3,4,5].map(i=>`<circle class="wi-dust" cx="${34+i*8}" cy=
   else if(has(/shower/))k="shra";
   else if(has(/rain|drizzle/))k="ra";
   else if(has(/fog|mist/))k="fog";
-  else if(has(/haze/))k="haze";
+  else if(has(/haze/)&&!sky)k="haze";
   else if(has(/smoke/))k="smoke";
   else if(has(/dust|sand/))k="dust";
   else if(has(/wind|breez|blustery|gust/)&&!sky)k="wind";
@@ -262,7 +262,7 @@ const dustp=()=>[0,1,2,3,4,5].map(i=>`<circle class="wi-dust" cx="${34+i*8}" cy=
   else if(has(/^\s*(cold|frigid|arctic)/))k="cold";
   else if(has(/mostly cloudy|considerable|broken|cloudy then|increasing clouds/))k="bkn";
   else if(has(/partly|some clouds|scattered clouds|variable|partial/))k="sct";
-  else if(has(/mostly sunny|mostly clear|few clouds|a few|fair/))k="few";
+  else if(has(/mostly sunny|mostly clear|few clouds|a few/))k="few";
   else if(has(/overcast|cloud/))k="ovc";
   else k="clr";
   const mc=(x,y,s,tone)=>n?moon(x,y,s):sun(x,y,s);
