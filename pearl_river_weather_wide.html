@@ -154,7 +154,7 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 <script>
 /* ------------------------------------ settings ------------------------------------ */
 const C={label:"PEARL RIVER, LA",lat:30.404876,lon:-89.775481,
-  nws:["KASD"],                                  // closest official NWS / NOAA stations (used when Station 111 is silent)
+  nws:["KASD","KHSA","KNEW"],                                  // closest official NWS / NOAA stations (used when Station 111 is silent)
   call:"GW6059",relay:"https://aprs-relay.mitchellgeissler.workers.dev/",   // Station 111 (CWOP / aprs.fi) through your relay
   src:"SOURCE: STATION 111 - PEARL RIVER, LA",maxAge:20*60,      // station report older than 20 minutes -> NWS
   nwsEvery:3*60e3,stnEvery:55e3,fcEvery:15*60e3,days:6};
@@ -385,16 +385,16 @@ setInterval(()=>{if(!(WS.gust>0)){if(showGust){showGust=false;renderWind()}retur
   setTimeout(()=>{showGust=!showGust;renderWind();L.style.opacity=S.style.opacity=1},320)},10000);   // every 10 s: Wind <-> Wind Gusts
 const unit=(v,u)=>`${v} <small>${u}</small>`;
 function paint(w){
-  $("ico").innerHTML=icon(w.ico||w.cond,w.night);fitIcon($("ico").firstElementChild);
-  $("temp").textContent=Math.round(w.temp)+"°";
-  $("feel").textContent=Math.round(w.feel==null?w.temp:w.feel)+"°";
+  $("ico").innerHTML=((w.ico||w.cond)?icon(w.ico||w.cond,w.night):"");fitIcon($("ico").firstElementChild);
+  $("temp").textContent=rnd(w.temp)+"°";
+  $("feel").textContent=rnd(w.feel==null?w.temp:w.feel)+"°";
   $("cond").textContent=wxw(w.cond)||"—";fitTxt($("cond"),34,15);
   WS={mph:w.mph,dir:w.dir,deg:w.deg,gust:w.gust||0};if(!WS.gust)showGust=false;renderWind();
-  $("hum").textContent=w.hum==null?"--":Math.round(w.hum)+"%";
-  $("dew").textContent=w.dew==null?"--":Math.round(w.dew)+"°";
-  $("pres").innerHTML=w.pres==null?"--":unit(w.pres.toFixed(2),"IN")+ptrIcon(_ptr);
-  $("vis").innerHTML=w.vis==null?"--":unit(Math.round(w.vis),"MILES");
-  $("rain").innerHTML=w.rain==null?"--":unit(w.rain.toFixed(2),"IN");
+  $("hum").textContent=w.hum==null?"--":rnd(w.hum)+"%";
+  $("dew").textContent=w.dew==null?"--":rnd(w.dew)+"°";
+  $("pres").innerHTML=w.pres==null?"--":unit(fx2(w.pres),"IN")+ptrIcon(_ptr);
+  $("vis").innerHTML=w.vis==null?"--":unit(rnd(w.vis),"MILES");
+  $("rain").innerHTML=w.rain==null?"--":unit(fx2(w.rain),"IN");
   $("rainBox").style.display=w.stn?"":"none";$("visBox").classList.toggle("w2",!w.stn);   // rain total only when Station 111 is the source
   $("visBox").classList.toggle("w2",!w.stn);
   $("src").textContent=w.src||"SOURCE: NATIONAL WEATHER SERVICE";$("upd").textContent=w.upd||"";
@@ -406,11 +406,16 @@ async function show(w){   // one paint per refresh: Station 111 when it is repor
   w={...w,night:isNight()};_lastW=w;const my=++_pv;
   let d=null;try{d=(await Promise.race([Promise.all([stationGet(),trendGet()]),new Promise(r=>setTimeout(()=>r([null]),6000))]))[0]}catch(e){}
   if(my!==_pv)return;
-  paint(d?mixSt(w,d):w)}   // condition, icon and visibility always come from the NWS
+  const wf=await wxFuseApply(d?mixSt(w,d):w,d);if(my!==_pv)return;
+  paint(wf)}   // condition, icon and visibility always come from the NWS
 let _sts=null;
 async function nwsStations(){   // the NWS's own nearest-station list for this point (the station weather.gov shows for the ZIP code); the configured list is the fallback
   return C.nws}   // Slidell Airport (KASD) only: the same observation weather.gov shows for Pearl River
-const ctext=o=>{if(!o)return"";if(o.textDescription&&o.textDescription.trim())return o.textDescription.trim();   // KASD sometimes posts a report with no text: rebuild it the way weather.gov does
+const pwText=o=>{const L=(o&&o.presentWeather)||[];if(!L.length)return"";   // what the airport is reporting right now (-RA = light rain, and so on)
+  const N={rain:"Rain",drizzle:"Drizzle",snow:"Snow",snow_grains:"Snow Grains",ice_crystals:"Ice Crystals",ice_pellets:"Ice Pellets",hail:"Hail",small_hail:"Small Hail/Snow Pellets",fog_mist:"Fog/Mist",fog:"Fog",freezing_fog:"Freezing Fog",haze:"Haze",smoke:"Smoke",dust:"Dust",sand:"Sand",thunderstorms:"Thunderstorm",freezing_rain:"Freezing Rain",freezing_drizzle:"Freezing Drizzle",mist:"Fog/Mist",squalls:"Windy",funnel_cloud:"Funnel Cloud",tornado:"Tornado"};
+  const x=L.find(i=>/rain|drizzle|snow|ice|hail|thunder|freezing|tornado|funnel/.test(i.weather||""))||L[0];if(!x||!N[x.weather])return"";
+  const pre=x.intensity==="light"?"Light ":x.intensity==="heavy"?"Heavy ":"";return (pre+(x.modifier==="showers"&&/rain|snow/.test(x.weather)?N[x.weather]+" Showers":N[x.weather])).trim()};
+const ctext=o=>{if(!o)return"";const pw=pwText(o),td=o.textDescription&&o.textDescription.trim();if(td&&!(pw&&!/rain|drizzle|snow|sleet|ice|hail|thunder|storm|shower|freezing|fog|mist|haze|smoke|dust|sand|tornado|funnel/i.test(td)))return td;if(pw)return pw;   // KASD sometimes posts a report with no text: rebuild it the way weather.gov does
   const m=/\/icons\/land\/(?:day|night)\/([a-z_]+)/.exec(o.icon||"");const k=m?m[1].replace(/^wind_/,""):"";
   const T={skc:"Clear",few:"A Few Clouds",sct:"Partly Cloudy",bkn:"Mostly Cloudy",ovc:"Overcast",fog:"Fog/Mist",haze:"Haze",smoke:"Smoke",rain:"Rain",snow:"Snow",tsra:"Thunderstorm"};
   if(T[k])return T[k];
@@ -420,9 +425,152 @@ const nwsIc=(u,fb)=>{const m=/\/icons\/land\/(?:day|night)\/([^?]+)/.exec(u||"")
   const T={skc:"Clear",few:"A Few Clouds",sct:"Partly Cloudy",bkn:"Mostly Cloudy",ovc:"Overcast",wind_skc:"Fair and Windy",wind_few:"A Few Clouds and Windy",wind_sct:"Partly Cloudy and Windy",wind_bkn:"Mostly Cloudy and Windy",wind_ovc:"Overcast and Windy",snow:"Snow",rain_snow:"Rain Snow Mix",rain_sleet:"Sleet",snow_sleet:"Sleet",fzra:"Freezing Rain",rain_fzra:"Freezing Rain",snow_fzra:"Freezing Rain",sleet:"Sleet",rain:"Rain",rain_showers:"Rain Showers",rain_showers_hi:"Showers",tsra:"Thunderstorm",tsra_sct:"Scattered Thunderstorms",tsra_hi:"Thunderstorm in Vicinity",tornado:"Tornado",hurricane:"Hurricane",tropical_storm:"Tropical Storm",dust:"Dust",smoke:"Smoke",haze:"Haze",hot:"Hot",cold:"Cold",blizzard:"Blizzard",fog:"Fog/Mist"};
   const L=m[1].split("/").map(x=>T[x.split(",")[0]]).filter(Boolean);if(!L.length)return fb;
   return L.find(x=>/rain|shower|storm|snow|sleet|freez|tornado|hurricane|tropical|blizzard/i.test(x))||L[0]};   // rain/showers win over fog
+/* =====================================================================================================
+   LIVE CONDITION FUSION  (what the live weather box shows for the selected spot)
+   Rule 1: the nearest official station (NWS/NOAA airport report) is the starting answer.
+   Rule 2: it is only overruled when independent evidence at the spot says something more specific:
+     radar over the spot (Iowa Mesonet NEXRAD mosaic, colour read as dBZ), the Station 111 rain gauge,
+     official thunderstorm reports, NWS warnings, and the temperature / wet-bulb (rain or snow).
+   Every number below can be tuned in FZC.
+   ===================================================================================================== */
+const FZC={
+  rainLight:20, rainMod:30, rainHeavy:40,      // NWS-style dBZ steps: 20-29 light, 30-39 moderate (plain "Rain"), 40+ heavy (orange-yellow and up), 50+ red core
+  snowLight:10, snowMod:20, snowHeavy:30,      // snow echoes are weaker, so the steps are lower
+  share:.4,                                    // share of the pixels around the spot that must show the echo
+  core:50,                                     // red core: thunderstorm-strength echo
+  tsHoldMin:15, rainHoldMin:10,                 // keep the answer this long after the evidence goes away (stops flicker)
+  gaugeMin:20,                                 // Station 111 counts as "raining" if its rain total rose in the last N minutes
+  radarEveryMin:5, warnEveryMin:5};   // radar and warnings are re-checked every 5 minutes
+const FZST={tsAt:0,rainAt:0,rainType:"",hist:[],radar:null,radarAt:0,warn:null,warnAt:0,src:-1,last:null};
+/* standard NWS reflectivity colours -> dBZ (nearest colour; very different colours are ignored) */
+const N0Q=[[5,4,233,231],[10,1,159,244],[15,3,0,244],[20,2,253,2],[25,1,197,1],[30,0,142,0],[35,253,248,2],[40,229,188,0],[45,253,149,0],[50,253,0,0],[55,212,0,0],[60,188,0,0],[65,248,0,253],[70,152,84,198],[75,253,253,253]];
+const fzDbz=(r,g,b,a)=>{if(a<80)return 0;let best=0,bd=1e9;for(const c of N0Q){const e=(r-c[1])**2+(g-c[2])**2+(b-c[3])**2;if(e<bd){bd=e;best=c[0]}}return bd<=9000?best:0};
+const fzWetBulbF=(tF,rh)=>{if(tF==null||rh==null)return null;const T=(tF-32)*5/9,R=Math.max(1,Math.min(100,rh));   // Stull (2011)
+  const w=T*Math.atan(.151977*Math.sqrt(R+8.313659))+Math.atan(T+R)-Math.atan(R-1.676331)+.00391838*Math.pow(R,1.5)*Math.atan(.023101*R)-4.686035;return w*9/5+32};
+/* what the official report says, in plain terms */
+function fzCat(text){const t=String(text||"").toLowerCase(),o={text,ts:/thunder/.test(t),vic:/vicinity/.test(t),light:/light|slight/.test(t),heavy:/heavy/.test(t)};
+  o.snow=/snow|flurr|blizzard/.test(t);o.ice=/sleet|ice pellet|freezing|hail|ice crystal|snow grain|wintry/.test(t);o.mix=/rain\/snow|rain snow|snow.*rain|wintry/.test(t);
+  o.rain=/rain|drizzle|shower/.test(t);
+  o.sky=/clear|fair|sunny/.test(t)?"clr":/few clouds/.test(t)?"few":/partly|scattered/.test(t)?"sct":/mostly cloudy|broken/.test(t)?"bkn":/overcast|cloudy/.test(t)?"ovc":"";
+  o.wet=(o.rain||o.snow||o.ice||o.mix)&&!o.vic;   // "in the vicinity" means not at the airport itself
+  return o}
+/* the pure decision: everything is passed in, so it can be tested without any network */
+function fzDecide(i){
+  const now=i.now||Date.now(),st=i.st||FZST,why=[],o=fzCat(i.off&&i.off.text);
+  const tF=i.tF==null?null:+i.tF,dF=i.dF==null?null:+i.dF,tw=fzWetBulbF(tF,i.rh);
+  const R=i.radar&&i.radar.ok?i.radar:null,G=i.gauge||{},W=i.warn||{},L=i.glm||{};
+  why.push("OFFICIAL "+(o.text||"none"));
+  // ---- what type of precipitation would radar be seeing? (official report first, then temperature)
+  let kind;                       // rain | snow | mix
+  if(o.mix)kind="mix";else if(o.snow)kind="snow";else if(o.rain&&!o.vic)kind="rain";
+  else if(tF!=null&&(tF<=31||(tw!=null&&tw<=32.5)))kind="snow";
+  else if(tw!=null&&tw<=35.5&&tF<=40)kind="mix";else kind="rain";
+  const th=kind==="snow"?[FZC.snowLight,FZC.snowMod,FZC.snowHeavy]:[FZC.rainLight,FZC.rainMod,FZC.rainHeavy];
+  // ---- radar over the spot
+  let dbz=0,share=0,core=0;
+  if(R){const v=(R.vals||[]).slice().sort((a,b)=>b-a);dbz=v.length?v[Math.floor(.3*(v.length-1))]:0;
+    share=v.length?v.filter(x=>x>=th[0]).length/v.length:0;core=dbz>=FZC.core?1:0;
+    why.push("RADAR "+dbz+"dBZ "+Math.round(share*100)+"%");}else why.push("RADAR n/a");
+  const radarWet=!!R&&dbz>=th[0]&&share>=FZC.share;
+  const gauge=!!G.raining;if(G.known)why.push("GAUGE "+(gauge?"rain":"dry"));
+  // guard: a clear / few-cloud official sky with no gauge rain and only a weak echo is virga or clutter, not rain
+  const skyOpen=(o.sky==="clr"||o.sky==="few")&&!o.wet;
+  const radarOK=radarWet&&!(skyOpen&&!gauge&&dbz<FZC.rainHeavy);
+  if(radarWet&&!radarOK)why.push("ECHO IGNORED (clear sky, no gauge)");
+  // ---- intensity: the strongest of radar, gauge and the official word
+  let lvl=0;                                  // 1 light, 2 moderate, 3 heavy
+  if(radarOK)lvl=dbz>=th[2]?3:dbz>=th[1]?2:1;
+  if(o.wet)lvl=Math.max(lvl,o.heavy?3:o.light?1:2);
+  if(gauge&&!lvl)lvl=G.rate>=.3?3:G.rate>=.08?2:1;
+  const wet=o.wet||radarOK||gauge;
+  if(wet){st.rainAt=now;st.rainType=kind}
+  else if(st.rainAt&&now-st.rainAt<FZC.rainHoldMin*6e4&&!(o.sky==="clr"||o.sky==="few")){lvl=lvl||1;why.push("HOLD rain");}
+  const holdRain=!wet&&lvl>0;
+  const raining=wet||holdRain;
+  // ---- lightning
+  let ts=false;
+  if(o.ts&&(!o.vic||(radarOK&&dbz>=35)))ts=true,why.push("OFFICIAL THUNDER");
+  if(L.near)ts=true,why.push("LIGHTNING NEARBY");
+  if((W.svr||W.tor)&&dbz>=45)ts=true,why.push("WARNING + ECHO");
+  const warm=tF==null||(tF>=55&&(dF==null||dF>=48));
+  /* a red echo alone means heavy rain; thunder needs an official thunder report, a warning, or a lightning source */
+  if(ts)st.tsAt=now;else if(st.tsAt&&now-st.tsAt<FZC.tsHoldMin*6e4&&raining){ts=true;why.push("HOLD thunder")}
+  // ---- wording (the NWS' own phrases, so your icon list and wording list apply)
+  const pre=lvl===3?"Heavy ":lvl===1?"Light ":"";
+  let text=null;
+  if(ts)text=(lvl===3?"Heavy ":lvl===1?"Light ":"")+"Thunderstorm"+(raining||o.ts?" Rain":"");
+  if(ts&&!raining&&!o.ts)text="Thunderstorm";
+  if(ts&&o.ts&&!radarOK&&!gauge)text=o.text;   // official thunder wording stands as is when nothing else adds detail
+  else if(!ts&&raining){
+    if(o.ice&&!o.mix&&(o.wet))text=o.text;                          // freezing rain / ice pellets: official wording
+    else if(kind==="snow")text=pre+(lvl===2?"":"")+"Snow";
+    else if(kind==="mix")text=pre+"Rain/Snow";
+    else text=lvl===2?"Rain":pre+"Rain";
+    if(kind==="snow"&&lvl===2)text="Snow";
+    // when the official report already says the same thing with the same strength keep its exact words
+    const oc=fzCat(text);if(o.wet&&o.text&&oc.heavy===o.heavy&&oc.light===o.light&&((oc.rain&&o.rain)||(oc.snow&&o.snow)))text=o.text;
+  }
+  const over=text!=null&&text!==o.text;
+  if(over)why.push("-> "+text);
+  return{text:over?text:null,override:over,why,dbz,kind,lvl,ts,raining};
+}
+/* ---------- gathering evidence ---------- */
+const fzLoc=()=>typeof LOC!=="undefined"?LOC:C;
+const fzFetch=async(u,ms)=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ms||6e3);try{const r=await fetch(u,{cache:"no-store",signal:ac.signal});if(!r.ok)throw 0;return r}finally{clearTimeout(to)}};
+function fzPixels(blob,W,H){return createImageBitmap(blob).then(b=>{const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(b,0,0,W,H);return x.getImageData(0,0,W,H).data})}
+/* radar: tiny map images of the NEXRAD mosaic, centred on the spot, read pixel by pixel */
+async function fzRadar(lat,lon){
+  if(FZST.radar&&Date.now()-FZST.radarAt<FZC.radarEveryMin*6e4)return FZST.radar;
+  const d=.02,W=15,m3857=(la,lo)=>[lo*20037508.34/180,Math.log(Math.tan((90+la)*Math.PI/360))*6378137],a=m3857(lat-d,lon-d),b=m3857(lat+d,lon+d),t=Math.floor(Date.now()/3e5);
+  const tries=[
+    `https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=nexrad-n0q&STYLES=&SRS=EPSG:4326&BBOX=${lon-d},${lat-d},${lon+d},${lat+d}&WIDTH=${W}&HEIGHT=${W}&FORMAT=image/png&TRANSPARENT=TRUE&_=${t}`,
+    `https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=nexrad-n0q-900913&STYLES=&SRS=EPSG:3857&BBOX=${a[0]},${a[1]},${b[0]},${b[1]}&WIDTH=${W}&HEIGHT=${W}&FORMAT=image/png&TRANSPARENT=TRUE&_=${t}`,
+    `https://mapservices.weather.noaa.gov/eventdriven/rest/services/radar/radar_base_reflectivity/MapServer/export?bbox=${a[0]},${a[1]},${b[0]},${b[1]}&bboxSR=3857&imageSR=3857&size=${W},${W}&format=png32&transparent=true&f=image`];
+  const order=FZST.src>=0?[FZST.src,...[0,1,2].filter(k=>k!==FZST.src)]:[0,1,2];
+  for(const k of order){
+    try{const r=await fzFetch(tries[k],7e3),px=await fzPixels(await r.blob(),W,W),vals=[],c=(W-1)/2;
+      for(let y=0;y<W;y++)for(let x=0;x<W;x++){const p=(y*W+x)*4;if(Math.abs(x-c)<=2&&Math.abs(y-c)<=2)vals.push(fzDbz(px[p],px[p+1],px[p+2],px[p+3]))}
+      let mx=0;for(let p=0;p<px.length;p+=4)mx=Math.max(mx,fzDbz(px[p],px[p+1],px[p+2],px[p+3]));
+      FZST.src=k;FZST.radar={ok:true,vals,max:mx,src:k};FZST.radarAt=Date.now();return FZST.radar}catch(e){}
+  }
+  FZST.radar={ok:false};FZST.radarAt=Date.now()-FZC.radarEveryMin*6e4+30e3;return FZST.radar;   // try again in 30 s
+}
+/* NWS warnings that cover the spot right now */
+async function fzWarn(lat,lon){
+  if(FZST.warn&&Date.now()-FZST.warnAt<FZC.warnEveryMin*6e4)return FZST.warn;
+  try{const j=await(await fzFetch(`https://api.weather.gov/alerts/active?point=${lat},${lon}`,8e3)).json(),ev=(j.features||[]).map(f=>String(f.properties&&f.properties.event||""));
+    FZST.warn={svr:ev.some(e=>/severe thunderstorm warning/i.test(e)),tor:ev.some(e=>/tornado warning/i.test(e))}}catch(e){FZST.warn={}}
+  FZST.warnAt=Date.now();return FZST.warn}
+/* Station 111 rain gauge: did the rain total rise lately? */
+function fzGauge(d){
+  if(!d||d.rain==null||!isFinite(d.rain))return{known:false};
+  const H=FZST.hist,now=Date.now(),last=H[H.length-1];
+  if(last&&d.rain<last.r-.005)H.length=0;                                 // new day: the total reset
+  if(!last||now-last.t>40e3||d.rain!==last.r)H.push({t:now,r:d.rain});
+  while(H.length&&now-H[0].t>3*36e5)H.shift();
+  const win=H.filter(x=>now-x.t<=FZC.gaugeMin*6e4),rise=win.length?d.rain-win[0].r:0,before=H.filter(x=>now-x.t>FZC.gaugeMin*6e4).pop();
+  const rise2=before?d.rain-before.r:rise;
+  return{known:H.length>1,raining:rise2>=.009,rate:rise2*60/FZC.gaugeMin}}
+async function wxFuseApply(w,d){
+  try{
+    const L=fzLoc(),[radar,warn]=await Promise.all([fzRadar(L.lat,L.lon),fzWarn(L.lat,L.lon)]);
+    const out=fzDecide({off:{text:w.cond},tF:w.temp,dF:w.dew,rh:w.hum,radar,warn,gauge:fzGauge(d),glm:null,now:Date.now()});
+    FZST.last=out;let r=w;
+    if(out.override)r={...w,cond:out.text,ico:out.text};
+    if(/[?&]dbg\b/.test(location.search))r={...r,upd:("FZ "+out.why.join(" | ")).slice(0,90)};
+    return r}catch(e){return w}}
+function rnd(x){x=+x;return Math.floor(x+.5+1e-9)}
+function fx2(x){x=+x;return(Math.floor(x*100+.5+1e-6)/100).toFixed(2)}
+const obsNow=async st=>{   // newest official report for the station: the "latest" feed can lag behind the list feed, so ask both and keep the newer
+  const [a,b]=await Promise.allSettled([J(`https://api.weather.gov/stations/${st}/observations/latest`),J(`https://api.weather.gov/stations/${st}/observations?limit=4`)]);
+  const c=[];if(a.status==="fulfilled"&&a.value&&a.value.properties)c.push(a.value.properties);
+  if(b.status==="fulfilled"&&b.value&&b.value.features)b.value.features.forEach(f=>f.properties&&c.push(f.properties));
+  if(!c.length)throw new Error("no report");
+  c.sort((x,y)=>Date.parse(y.timestamp)-Date.parse(x.timestamp));
+  return{properties:c.find(o=>num(o.temperature)!=null)||c[0]}};
 async function loadWx(){
   const sts=await nwsStations();
-  const rs=await Promise.allSettled(sts.map(st=>J(`https://api.weather.gov/stations/${st}/observations/latest`)));
+  const rs=await Promise.allSettled(sts.map(st=>obsNow(st)));
   const lastK=rs.filter(r=>r.status==="fulfilled").map(r=>r.value.properties).find(o=>o&&ctext(o)&&Date.now()-Date.parse(o.timestamp)<8*36e5);   // newest official report with a condition; the forecast is never shown as current weather
   const obs=rs.filter(r=>r.status==="fulfilled").map(r=>r.value.properties).filter(o=>o&&Date.now()-Date.parse(o.timestamp)<3*36e5);
   const newest=Math.max(0,...obs.filter(o=>num(o.temperature)!=null).map(o=>Date.parse(o.timestamp))),base=obs.find(o=>num(o.temperature)!=null&&newest-Date.parse(o.timestamp)<=20*60e3);
@@ -431,14 +579,14 @@ async function loadWx(){
     const wo=obs.find(o=>num(o.windSpeed)!=null)||{},ws=num(wo.windSpeed),wd=num(wo.windDirection),g=num(wo.windGust);
     const p=pick("barometricPressure"),vi=(()=>{const o=rs[0]&&rs[0].status==="fulfilled"?rs[0].value.properties:null;return o&&Date.now()-Date.parse(o.timestamp)<3*36e5?num(o.visibility):null})(),d=pick("dewpoint"),c=num(base.temperature),f=num(base.heatIndex)??num(base.windChill);
     const co=(ctext(base)&&Date.now()-Date.parse(base.timestamp)<90*60e3?base:null)||obs.find(o=>ctext(o)&&Date.now()-Date.parse(o.timestamp)<90*60e3)||obs.find(o=>ctext(o))||base;
-    return show({temp:F(c),cond:ctext(co),ico:nwsIc(co.icon,ctext(co)),night:/night/.test(co.icon||base.icon||(obs.find(o=>o.icon)||{}).icon||""),
+    return show({temp:F(c),cond:ctext(co),ico:pwText(co)?ctext(co):nwsIc(co.icon,ctext(co)),night:/night/.test(co.icon||base.icon||(obs.find(o=>o.icon)||{}).icon||""),
       mph:ws==null?null:Math.round(ws/1.609),dir:wd==null?"":DIRS[Math.round(wd/22.5)%16],deg:wd,gust:g?Math.round(g/1.609):0,
       hum:pick("relativeHumidity"),dew:d==null?null:F(d),pres:p==null?null:p/3386.389,vis:vi==null?null:vi/1609.34,feel:f==null?null:F(f),
       src:"SOURCE: NATIONAL WEATHER SERVICE",upd:"UPDATED "+new Date(base.timestamp).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).toUpperCase()})}
   try{   // no recent NWS station report: the NWS hourly forecast for this point
     const pt=(await J(`https://api.weather.gov/points/${C.lat},${C.lon}`)).properties;
     const h=(await J(pt.forecastHourly)).properties.periods[0],m=/(\d+)/.exec(h.windSpeed||""),d=h.dewpoint&&h.dewpoint.value;
-    show({temp:h.temperature,cond:lastK?ctext(lastK):"",ico:lastK?nwsIc(lastK.icon,ctext(lastK)):"",night:lastK?/night/.test(lastK.icon||""):!h.isDaytime,mph:m?+m[1]:null,dir:h.windDirection||"",deg:null,gust:0,
+    show({temp:h.temperature,cond:lastK?ctext(lastK):"",ico:lastK?(pwText(lastK)?ctext(lastK):nwsIc(lastK.icon,ctext(lastK))):"",night:lastK?/night/.test(lastK.icon||""):!h.isDaytime,mph:m?+m[1]:null,dir:h.windDirection||"",deg:null,gust:0,
       hum:h.relativeHumidity&&h.relativeHumidity.value,dew:d==null?null:F(d),pres:null,vis:(()=>{const o=rs[0]&&rs[0].status==="fulfilled"?rs[0].value.properties:null;return o&&Date.now()-Date.parse(o.timestamp)<3*36e5?(num(o.visibility)==null?null:num(o.visibility)/1609.34):null})(),feel:null,upd:"FORECAST DATA"});
   }catch(e){stationGet().then(d=>{if(d)paint({cond:"",night:isNight(),vis:null,...d})}).catch(()=>{})}   // NWS unreachable: still show the station
 }
