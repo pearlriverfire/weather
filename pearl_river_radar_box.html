@@ -474,11 +474,11 @@ body.tk #lower.fc .fi .pp{font-size:20.7px;top:3%;right:4%}
 
 /* ===== radar box (website embed): the live box + the weather-alerts box, stacked in one 514 x 402 stage that scales to the frame ===== */
 html{width:100%;height:100%;overflow:hidden;background:transparent}
-body{width:514px!important;height:402px!important;position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden!important;background:transparent!important}
+body{width:514px!important;height:342px!important;position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden!important;background:transparent!important}
 body>*:not(#traffic):not(#alerts):not(script):not(style):not(svg){display:none!important}
 .panel{left:0!important;width:514px!important}
-#traffic{top:0!important;height:402px!important}
-#alerts{top:0!important;height:402px!important;z-index:30;opacity:0;pointer-events:none;transition:opacity .7s}
+#traffic{top:0!important;height:342px!important}
+#alerts{top:0!important;height:342px!important;z-index:30;opacity:0;pointer-events:none;transition:opacity .7s}
 #alerts.show{opacity:1}
 #alerts .head,#traffic .head{cursor:default}
 #alerts.nomap #mapAlert,#alerts.nomap.map #mapAlert{display:none!important}
@@ -494,6 +494,12 @@ body>*:not(#traffic):not(#alerts):not(script):not(style):not(svg){display:none!i
 .panel{border:0!important}
 .head{background:#1863e5!important;border-bottom:0!important}
 #prog{background:#1863e5!important}
+
+#traffic .head,#alerts .head{zoom:.72}
+#traffic .camview{top:33px!important}
+#alerts #mapAlert{top:33px!important}
+#alerts #alg{top:41px!important}
+#alerts.nomap #alist,#alerts.nomap.map #alist{top:33px!important}
 </style>
 </head>
 <body>
@@ -2999,7 +3005,7 @@ setInterval(loadAlerts,Math.max(CFG.alertEvery,15e3));
 </script>
 
 <script>
-(function(){function fit(){var s=Math.min(innerWidth/514,innerHeight/402);document.body.style.transform="scale("+s+")";document.body.style.left=Math.max(0,(innerWidth-514*s)/2)+"px";document.body.style.top=Math.max(0,(innerHeight-402*s)/2)+"px"}
+(function(){function fit(){var s=Math.min(innerWidth/514,innerHeight/342);document.body.style.transform="scale("+s+")";document.body.style.left=Math.max(0,(innerWidth-514*s)/2)+"px";document.body.style.top=Math.max(0,(innerHeight-342*s)/2)+"px"}
 addEventListener("resize",fit);fit();setTimeout(fit,300)})();
 </script>
 </body>
