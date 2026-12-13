@@ -370,7 +370,7 @@ async function loadWx(){
     const pick=f=>{for(const o of obs){const x=num(o[f]);if(x!=null)return x}return null};
     const wo=obs.find(o=>num(o.windSpeed)!=null)||{},ws=num(wo.windSpeed),wd=num(wo.windDirection),g=num(wo.windGust);
     const p=pick("barometricPressure"),vi=pick("visibility"),d=pick("dewpoint"),c=num(base.temperature),f=num(base.heatIndex)??num(base.windChill);
-    const co=obs.find(o=>o.textDescription&&Date.now()-Date.parse(o.timestamp)<90*60e3)||obs.find(o=>o.textDescription)||base;
+    const co=(base.textDescription&&Date.now()-Date.parse(base.timestamp)<90*60e3?base:null)||obs.find(o=>o.textDescription&&Date.now()-Date.parse(o.timestamp)<90*60e3)||obs.find(o=>o.textDescription)||base;
     return show({temp:F(c),cond:co.textDescription,night:/night/.test(co.icon||base.icon||(obs.find(o=>o.icon)||{}).icon||""),
       mph:ws==null?null:Math.round(ws/1.609),dir:wd==null?"":DIRS[Math.round(wd/22.5)%16],deg:wd,gust:g?Math.round(g/1.609):0,
       hum:pick("relativeHumidity"),dew:d==null?null:F(d),pres:p==null?null:p/3386.389,vis:vi==null?null:vi/1609.34,feel:f==null?null:F(f),
