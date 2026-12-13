@@ -44,7 +44,7 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 .fcw{display:flex;flex-direction:column;min-width:0;min-height:0}
 .fh{flex:none;display:flex;align-items:center;padding:0 calc(14*var(--u));height:calc(30*var(--u));background:linear-gradient(90deg,var(--red2),var(--red))}
 .fh b{font:800 calc(22*var(--u))/1 var(--cond);letter-spacing:calc(2.2*var(--u));text-transform:uppercase}
-#fc{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(3*var(--u));margin-top:calc(5*var(--u));background:#fff;border:calc(3*var(--u)) solid #fff}
+#fc{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(2*var(--u));margin-top:0;background:#c9d0dc;border:0}
 .fr{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:#0a1536;text-align:center;position:relative}
 .fn{flex:none;height:calc(38*var(--u));display:flex;align-items:center;justify-content:center;padding-bottom:calc(2*var(--u));background:linear-gradient(180deg,#2d4272,#243865);font:800 calc(var(--fs,26)*var(--u))/1 var(--cond);letter-spacing:calc(1.6*var(--u));text-transform:uppercase;white-space:nowrap;text-shadow:0 calc(2*var(--u)) calc(2*var(--u)) rgba(0,0,0,.5)}
 .fr.now .fn{background:linear-gradient(180deg,#ffd23a,#e0a300);color:#1a1200;text-shadow:none}
@@ -83,7 +83,7 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 .m strong{font-family:var(--site);font-weight:800;color:#14213d}
 .m strong small{font-family:var(--site);font-weight:700;color:#5b6b82;letter-spacing:calc(.3*var(--u))}
 .ptr rect,.ptr path{stroke:#5b6b82}
-.fh{background:var(--blue);color:#fff;height:calc(34*var(--u));border-radius:calc(6*var(--u)) calc(6*var(--u)) 0 0}
+.fh{background:var(--blue);color:#fff;height:calc(34*var(--u));border:0;outline:0;border-radius:0}
 .fh b{font-family:var(--site);font-weight:800;text-transform:none;letter-spacing:calc(.4*var(--u));font-size:calc(21*var(--u))}
 #fc{margin-top:0;color:#f5f7fb}
 
@@ -395,9 +395,7 @@ async function show(w){   // one paint per refresh: Station 111 when it is repor
   paint(d?{...w,...d,cond:w.cond,night:w.night,vis:w.vis}:w)}   // condition, icon and visibility always come from the NWS
 let _sts=null;
 async function nwsStations(){   // the NWS's own nearest-station list for this point (the station weather.gov shows for the ZIP code); the configured list is the fallback
-  if(_sts)return _sts;
-  try{const pt=(await J(`https://api.weather.gov/points/${C.lat},${C.lon}`)).properties,l=(await J(pt.observationStations)).features.slice(0,3).map(f=>f.properties.stationIdentifier);if(l.length)_sts=l}catch(e){}
-  return _sts||C.nws}
+  return C.nws}   // Slidell Airport (KASD) only: the same observation weather.gov shows for Pearl River
 async function loadWx(){
   const sts=await nwsStations();
   const rs=await Promise.allSettled(sts.map(st=>J(`https://api.weather.gov/stations/${st}/observations/latest`)));
