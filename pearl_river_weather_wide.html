@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pearl River, LA live weather and forecast (wide)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================================
+   PEARL RIVER, LA  -  LIVE WEATHER BOX  (embed)
+   Station 111 (GW6059) first, closest National Weather Service station when the station has not
+   reported for 20 minutes. Forecast: National Weather Service. WIDE version: scales with the width of the frame (900 px and wider looks best), nothing is cut off.
+   ========================================================================================== */
+:root{--navy:#081330;--red:#c8102e;--red2:#8f0a1f;--gold:#ffc72c;--muted:#a9bcdf;--hi:#ff7a6b;--lo:#6db8ff;
+ --num:'Montserrat','Arial Black','Helvetica Neue',Arial,sans-serif;--cond:'Barlow Condensed','Roboto Condensed','Arial Narrow',Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
+.wrap{container-type:inline-size;width:100%;min-width:560px}
+.box{--u:1px;position:relative;overflow:hidden;width:100%;background:linear-gradient(180deg,#1a3470 0%,#0d1f46 35%,#081330 100%);box-shadow:0 calc(4*var(--u)) calc(14*var(--u)) rgba(0,0,0,.3);display:flex;flex-direction:column;aspect-ratio:1500/380}
+@supports (width:1cqw){.box{--u:calc(100cqw/1500)}}
+.box::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.07),transparent 38%)}
+.head{position:relative;z-index:2;flex:none;height:calc(58*var(--u));display:flex;justify-content:space-between;align-items:center;padding:0 calc(22*var(--u));background:linear-gradient(90deg,var(--red2),var(--red))}
+.head b{font:800 calc(36*var(--u))/1 var(--cond);letter-spacing:calc(2*var(--u));text-transform:uppercase;text-shadow:0 calc(2*var(--u)) calc(3*var(--u)) rgba(0,0,0,.45);white-space:nowrap}
+.head b span{font-weight:600;font-size:calc(22*var(--u));letter-spacing:calc(2.4*var(--u));color:#ffe3e8;margin-left:calc(16*var(--u))}
+.hr{text-align:right;width:calc(560*var(--u));flex:none;font:600 calc(16*var(--u))/1.25 var(--cond);letter-spacing:calc(1.2*var(--u));color:#ffe3e8;text-transform:uppercase}
+.hr div{white-space:nowrap}
+.body{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-columns:calc(440*var(--u)) calc(372*var(--u)) minmax(0,1fr);gap:calc(16*var(--u));padding:calc(14*var(--u)) calc(18*var(--u)) calc(16*var(--u))}
+.top{display:grid;grid-template-columns:calc(196*var(--u)) minmax(0,1fr);align-items:center;min-width:0}
+.lf{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+#ico{width:calc(180*var(--u));height:calc(156*var(--u));display:flex;align-items:center;justify-content:center}
+#ico svg{width:calc(180*var(--u));height:calc(156*var(--u));display:block;overflow:visible;filter:drop-shadow(0 calc(7*var(--u)) calc(9*var(--u)) rgba(0,0,0,.45))}
+#cond{width:100%;margin-top:calc(10*var(--u));text-align:center;text-transform:uppercase;font:700 calc(var(--fs,28)*var(--u))/1.05 var(--cond);letter-spacing:calc(1.2*var(--u));text-shadow:0 calc(2*var(--u)) calc(3*var(--u)) rgba(0,0,0,.4)}
+.rt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+#temp{font:800 calc(104*var(--u))/.95 var(--num);letter-spacing:calc(-2*var(--u));text-shadow:0 calc(4*var(--u)) calc(9*var(--u)) rgba(0,0,0,.5);text-align:center;white-space:nowrap}
+.feels{margin-top:calc(16*var(--u));text-align:center;white-space:nowrap}
+.feels span{display:block;font:600 calc(21*var(--u))/1 var(--cond);letter-spacing:calc(2.2*var(--u));color:var(--muted);text-transform:uppercase}
+.feels b{display:block;margin-top:calc(5*var(--u));font:800 calc(42*var(--u))/1 var(--num);color:#fff}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:calc(8*var(--u));min-width:0}
+.m{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));padding:calc(8*var(--u)) calc(14*var(--u));min-width:0;display:flex;flex-direction:column;justify-content:center}
+.m.w2{grid-column:span 2}
+.m label{display:block;font:600 calc(18*var(--u))/1.1 var(--cond);letter-spacing:calc(1.8*var(--u));color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.m strong{display:flex;align-items:baseline;gap:calc(6*var(--u));margin-top:calc(4*var(--u));font:800 calc(var(--fs,29)*var(--u))/1.15 var(--num);white-space:nowrap}
+.m strong small{font:700 calc(16*var(--u))/1 var(--cond);letter-spacing:calc(1.4*var(--u));color:var(--muted)}
+#warrow{width:calc(26*var(--u));height:calc(26*var(--u));align-self:center;transition:transform .6s;flex:none}
+.ptr{width:calc(28*var(--u));height:calc(28*var(--u));align-self:center;flex:none}
+.m.wind label,.m.wind strong{transition:opacity .3s}
+.fcw{display:flex;flex-direction:column;min-width:0;min-height:0}
+.fh{flex:none;display:flex;align-items:center;padding:0 calc(14*var(--u));height:calc(30*var(--u));background:linear-gradient(90deg,var(--red2),var(--red))}
+.fh b{font:800 calc(22*var(--u))/1 var(--cond);letter-spacing:calc(2.2*var(--u));text-transform:uppercase}
+#fc{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(6*var(--u));margin-top:calc(6*var(--u))}
+.fr{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(10*var(--u)) calc(4*var(--u)) calc(12*var(--u));background:rgba(255,255,255,.07);min-width:0}
+.fr.we{background:linear-gradient(180deg,rgba(150,172,214,.42),rgba(150,172,214,.16))}
+.fd{text-align:center;font:800 calc(25*var(--u))/1 var(--cond);letter-spacing:calc(1.6*var(--u));text-transform:uppercase;white-space:nowrap}
+.fd small{display:block;margin-top:calc(3*var(--u));font:600 calc(16*var(--u))/1 var(--cond);letter-spacing:calc(1.2*var(--u));color:var(--muted);min-height:calc(16*var(--u))}
+.fi svg{width:calc(80*var(--u));height:calc(80*var(--u));display:block;filter:drop-shadow(0 calc(4*var(--u)) calc(5*var(--u)) rgba(0,0,0,.4))}
+.ft{width:100%;min-width:0;text-align:center}
+.th{font:800 calc(33*var(--u))/1 var(--num);white-space:nowrap}
+.th .hi{color:var(--hi)}.th .lo{color:var(--lo)}.th i{font-style:normal;color:var(--muted);font-weight:700;margin:0 calc(2*var(--u))}
+.tb{display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--u));margin-top:calc(9*var(--u));font:700 calc(18*var(--u))/1 var(--cond);letter-spacing:calc(.6*var(--u));color:#dfe8fa;white-space:nowrap}
+.tb span{display:inline-flex;align-items:center;gap:calc(5*var(--u))}
+.tb svg{width:calc(17*var(--u));height:calc(17*var(--u));flex:none}
+.fr.ld,.m.ld{opacity:.55}
+.nofx,.nofx *{animation:none!important}
+/* animated weather icons (same set as the broadcast overlay) */
+.wxi{overflow:visible}
+.wxi .wi-spin{animation:wi_spin 40s linear infinite;transform-origin:0 0}
+.wxi .wi-pulse{animation:wi_pulse 4s ease-in-out infinite;transform-origin:0 0}
+.wxi .wi-d1{animation:wi_dr 9s ease-in-out infinite alternate}
+.wxi .wi-d2{animation:wi_dr 12s ease-in-out infinite alternate-reverse}
+.wxi .wi-rain{animation:wi_fall .85s linear infinite}
+.wxi .wi-snow{animation:wi_snow 5s linear infinite}
+.wxi .wi-flash{animation:wi_flash 4.2s infinite}
+.wxi .wi-flashbg{animation:wi_flashbg 4.2s infinite}
+.wxi .wi-tw{animation:wi_tw 3s ease-in-out infinite}
+.wxi .wi-fog{animation:wi_fog 14s ease-in-out infinite alternate}
+.wxi .wi-sway{animation:wi_sway 3s ease-in-out infinite alternate}
+.wxi .wi-wind{animation:wi_wind 1.8s ease-in-out infinite}
+.wxi .wi-spinr{animation:wi_spin 14s linear infinite reverse;transform-origin:0 0}
+.wxi .wi-spin2{animation:wi_spin 6s linear infinite;transform-origin:0 0}
+.wxi .wi-dust{animation:wi_dustk 3.2s linear infinite}
+@keyframes wi_sway{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+@keyframes wi_wind{0%{transform:translateX(-14px);opacity:0}30%{opacity:1}100%{transform:translateX(22px);opacity:0}}
+@keyframes wi_dustk{0%{transform:translateX(-30px);opacity:0}20%{opacity:.9}100%{transform:translateX(40px);opacity:0}}
+@keyframes wi_flashc{0%,78%,100%{opacity:0}80%{opacity:.85}82%{opacity:.2}84%{opacity:.85}92%{opacity:0}}
+@keyframes wi_spin{to{transform:rotate(360deg)}}
+@keyframes wi_pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}
+@keyframes wi_dr{from{transform:translateX(-4px)}to{transform:translateX(5px)}}
+@keyframes wi_fall{0%{transform:translateY(-6px);opacity:0}15%{opacity:.95}85%{opacity:.8}100%{transform:translateY(46px);opacity:0}}
+@keyframes wi_snow{0%{transform:translate(0,-6px);opacity:0}12%{opacity:1}50%{transform:translate(5px,22px)}88%{opacity:1}100%{transform:translate(-3px,50px);opacity:0}}
+@keyframes wi_flash{0%,78%,100%{opacity:0}80%{opacity:1}82%{opacity:.2}84%{opacity:1}92%{opacity:0}}
+@keyframes wi_flashbg{0%,78%,100%{opacity:0}80%{opacity:.55}82%{opacity:.1}84%{opacity:.6}92%{opacity:0}}
+@keyframes wi_tw{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes wi_fog{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
+</style></head>
+<body>
+<div class="wrap"><div class="box" id="box">
+  <div class="head"><b>Pearl River, LA<span>Live Weather &amp; Forecast</span></b><div class="hr"><div id="src">SOURCE: NATIONAL WEATHER SERVICE</div><div id="upd">UPDATING…</div></div></div>
+  <div class="body">
+    <div class="top">
+      <div class="lf"><div id="ico"></div><div id="cond">Loading</div></div>
+      <div class="rt"><div id="temp">--°</div><div class="feels"><span>Feels like</span><b id="feel">--°</b></div></div>
+    </div>
+    <div class="metrics">
+      <div class="m wind"><label id="windL">Wind</label><strong id="windS"><svg id="warrow" viewBox="0 0 24 24"><path d="M12 2l7 18-7-5-7 5z" fill="#ffc72c"/></svg><span id="wind">--</span></strong></div>
+      <div class="m"><label>Humidity</label><strong id="hum">--</strong></div>
+      <div class="m"><label>Dew Point</label><strong id="dew">--</strong></div>
+      <div class="m"><label>Pressure</label><strong id="pres">--</strong></div>
+      <div class="m" id="visBox"><label>Visibility</label><strong id="vis">--</strong></div>
+      <div class="m" id="rainBox"><label>Rain Total</label><strong id="rain">--</strong></div>
+    </div>
+    <div class="fcw"><div class="fh"><b>Forecast</b></div><div id="fc"></div></div>
+  </div>
+</div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="gDrop2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4ecff"/><stop offset="1" stop-color="#3a96ff"/></linearGradient></defs></svg>
+<script>
+/* ------------------------------------ settings ------------------------------------ */
+const C={label:"PEARL RIVER, LA",lat:30.404876,lon:-89.775481,
+  nws:["KASD","KHSA","KNEW"],                                  // closest official NWS / NOAA stations (used when Station 111 is silent)
+  call:"GW6059",relay:"https://aprs-relay.mitchellgeissler.workers.dev/",   // Station 111 (CWOP / aprs.fi) through your relay
+  src:"SOURCE: STATION 111 - PEARL RIVER, LA",maxAge:20*60,      // station report older than 20 minutes -> NWS
+  nwsEvery:3*60e3,stnEvery:55e3,fcEvery:15*60e3,days:4};
+/* ------------------------------------ helpers ------------------------------------ */
+const $=i=>document.getElementById(i);
+const J=async u=>{let t;try{const r=await Promise.race([fetch(u,{cache:"no-store"}),new Promise((_,j)=>{t=setTimeout(()=>j(new Error("timeout")),15e3)})]);if(!r.ok)throw 0;return await Promise.race([r.json(),new Promise((_,j)=>setTimeout(()=>j(new Error("timeout")),15e3))])}finally{clearTimeout(t)}};
+const num=v=>v&&v.value!=null?v.value:null;
+const F=c=>c*9/5+32,DIRS=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+function sunAlt(lat,lon,t){const R=Math.PI/180,n=t/864e5+2440587.5-2451545,L=(280.46+.9856474*n)%360,g=((357.528+.9856003*n)%360)*R,lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,ep=(23.439-4e-7*n)*R,dec=Math.asin(Math.sin(ep)*Math.sin(lam)),ra=Math.atan2(Math.cos(ep)*Math.sin(lam),Math.cos(lam)),gm=(18.697374558+24.06570982441908*n)%24,ha=(gm*15+lon)*R-ra;
+  return Math.asin(Math.sin(lat*R)*Math.sin(dec)+Math.cos(lat*R)*Math.cos(dec)*Math.cos(ha))/R}
+const isNight=()=>sunAlt(C.lat,C.lon,Date.now())<-.833;
+let _iu=0;
+function icon(t,night,split){
+  /* broadcast-style animated icons: shared gradients/filters live once in #wiDefs, every icon is plain SVG */
+  if(!document.getElementById("wiDefs"))document.body.insertAdjacentHTML("afterbegin",`<svg width="0" height="0" style="position:absolute;left:-9px" aria-hidden="true" id="wiDefs"><defs>
+<linearGradient id="wicL" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="72"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e3eaf5"/><stop offset="1" stop-color="#9eacc6"/></linearGradient>
+<linearGradient id="wicD" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="72"><stop offset="0" stop-color="#a7b0c4"/><stop offset=".5" stop-color="#697390"/><stop offset="1" stop-color="#2d3550"/></linearGradient>
+<linearGradient id="wicG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="72"><stop offset="0" stop-color="#e9eef6"/><stop offset=".5" stop-color="#bcc7da"/><stop offset="1" stop-color="#7f8ca6"/></linearGradient>
+<radialGradient id="wisun"><stop offset="0" stop-color="#fffbd6"/><stop offset=".45" stop-color="#ffd83d"/><stop offset=".85" stop-color="#ff9a00"/><stop offset="1" stop-color="#f07800"/></radialGradient>
+<radialGradient id="wiglow"><stop offset="0" stop-color="#ffd23a" stop-opacity=".75"/><stop offset=".55" stop-color="#ffb000" stop-opacity=".25"/><stop offset="1" stop-color="#ff9a00" stop-opacity="0"/></radialGradient>
+<linearGradient id="wiray" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd23a"/><stop offset="1" stop-color="#ff9a00" stop-opacity=".15"/></linearGradient>
+<radialGradient id="wimoon" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e4eaf6"/><stop offset="1" stop-color="#a9b6d2"/></radialGradient>
+<radialGradient id="wimglow"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".55"/><stop offset="1" stop-color="#bcd4ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="widrop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#2f8ae8"/></linearGradient>
+<linearGradient id="wibolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#fff07a"/><stop offset="1" stop-color="#ff9f00"/></linearGradient>
+<radialGradient id="wiflk" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e6f3ff"/><stop offset="1" stop-color="#e6f3ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="wicT" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="72"><stop offset="0" stop-color="#e8cf9c"/><stop offset=".5" stop-color="#b99358"/><stop offset="1" stop-color="#7a5a2c"/></linearGradient>
+<linearGradient id="wicS" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="72"><stop offset="0" stop-color="#b9aaa0"/><stop offset=".5" stop-color="#7d6d66"/><stop offset="1" stop-color="#453a37"/></linearGradient>
+<linearGradient id="widropI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6ecff"/><stop offset="1" stop-color="#78b8f2"/></linearGradient>
+<linearGradient id="wifn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b6479"/><stop offset=".5" stop-color="#c3cadb"/><stop offset="1" stop-color="#4a5266"/></linearGradient>
+<linearGradient id="wihz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6c88a" stop-opacity="0"/><stop offset=".5" stop-color="#d9b676" stop-opacity=".75"/><stop offset="1" stop-color="#e6c88a" stop-opacity="0"/></linearGradient>
+<linearGradient id="wihg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a3a"/><stop offset="1" stop-color="#d81f1f"/></linearGradient>
+<radialGradient id="wisunR"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".5" stop-color="#ff7a2a"/><stop offset="1" stop-color="#c8330c"/></radialGradient>
+<g id="wisf" fill="none" stroke="#e3f4ff" stroke-width="3.2" stroke-linecap="round"><g id="wisfa"><line x1="0" y1="-20" x2="0" y2="20"/><path d="M0 -11l-6 -6M0 -11l6 -6M0 11l-6 6M0 11l6 6M0 -4l-4 -4M0 -4l4 -4M0 4l-4 4M0 4l4 4"/></g><use href="#wisfa" transform="rotate(60)"/><use href="#wisfa" transform="rotate(120)"/></g><g id="wisfo" fill="none" stroke="#2a78c8" stroke-width="6.2" stroke-linecap="round"><use href="#wisfa"/><use href="#wisfa" transform="rotate(60)"/><use href="#wisfa" transform="rotate(120)"/></g><radialGradient id="wicdo"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#e6ecf7"/><stop offset="1" stop-color="#b9c6de"/></radialGradient><filter id="wib2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="wib4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="wib8" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+<clipPath id="wicp"><circle cx="30" cy="48" r="22"/><circle cx="56" cy="32" r="28"/><circle cx="88" cy="38" r="24"/><circle cx="104" cy="50" r="17"/><rect x="14" y="46" width="104" height="24" rx="12"/></clipPath>
+</defs></svg>`);
+  t=(t||"").toLowerCase();const n=!!night;
+  const cloud=(x,y,s,t='L',cls='wi-d1',fl=0)=>{
+  const fill='url(#wic'+t+')';
+  const sh=t==='D'?'#1b2136':t==='S'?'#241c1a':t==='T'?'#4a3418':'#6f7f9f', hi=t==='D'?'#c3cbe0':t==='T'?'#f3e0b8':'#ffffff';
+  const P='<circle cx="30" cy="48" r="22"/><circle cx="56" cy="32" r="28"/><circle cx="88" cy="38" r="24"/><circle cx="104" cy="50" r="17"/><rect x="14" y="46" width="104" height="24" rx="12"/>';
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${cls}">
+  <ellipse cx="62" cy="76" rx="52" ry="7" fill="#000" opacity=".28" filter="url(#wib4)"/>
+  <g fill="${fill}">${P}</g>
+  <g clip-path="url(#wicp)"><ellipse cx="62" cy="74" rx="60" ry="14" fill="${sh}" opacity=".55" filter="url(#wib4)"/>
+  <ellipse cx="46" cy="14" rx="24" ry="12" fill="${hi}" opacity="${t==='D'||t==='S'?.3:.9}" filter="url(#wib4)"/>
+  <ellipse cx="90" cy="24" rx="16" ry="8" fill="${hi}" opacity="${t==='D'||t==='S'?.25:.8}" filter="url(#wib4)"/>
+  <ellipse cx="28" cy="36" rx="10" ry="6" fill="${hi}" opacity="${t==='D'||t==='S'?.2:.7}" filter="url(#wib2)"/></g>
+  ${fl?`<g class="wi-flc" fill="url(#wicL)" style="animation:wi_flashc 4.2s infinite">${P}</g>`:''}</g></g>`};
+const sun=(cx,cy,s,f='url(#wisun)')=>{
+  let r='';for(let i=0;i<12;i++){const L=i%2?16:26;r+=`<path d="M-4.5 -44 L0 ${-44-L} L4.5 -44 Z" fill="url(#wiray)" transform="rotate(${i*30})"/>`}
+  return `<g transform="translate(${cx} ${cy}) scale(${s})"><circle r="78" fill="url(#wiglow)" class="wi-pulse"/><g class="wi-spin">${r}</g><circle r="38" fill="${f}"/><ellipse cx="-11" cy="-15" rx="16" ry="9" fill="#fff" opacity=".45" filter="url(#wib4)"/></g>`};
+const moon=(cx,cy,s)=>`<g transform="translate(${cx} ${cy}) scale(${s})"><circle r="70" fill="url(#wimglow)" class="wi-pulse"/><path d="M8 -42 A42 42 0 1 0 40 22 A33 33 0 1 1 8 -42 Z" fill="url(#wimoon)"/><ellipse cx="-14" cy="-14" rx="12" ry="7" fill="#fff" opacity=".4" filter="url(#wib4)"/></g>`;
+const star=(x,y,r,d)=>`<g class="wi-tw" style="animation-delay:${d}s"><circle cx="${x}" cy="${y}" r="${r*2.4}" fill="#fff" opacity=".35" filter="url(#wib2)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/></g>`;
+const stars=()=>star(34,34,1.7,0)+star(170,46,1.4,.9)+star(150,146,1.3,1.7)+star(40,138,1.5,2.3);
+const cel=(n,x,y,s)=>n?moon(x,y,s*.95):sun(x,y,s);
+const rain0=(x0,x1,y,n,heavy,g='drop')=>{let o='';const sc=heavy?1.18:1,sk=g==="drop"?"#1c5fae":"#3a73b8";for(let i=0;i<n;i++){const x=x0+(x1-x0)*i/Math.max(1,n-1)+(i%2?3:-3),d=-((i*37)%100)/100*.85;o+=`<g transform="translate(${x.toFixed(1)} ${y+(i%3)*5}) rotate(14) scale(${sc})"><g class="wi-rain" style="animation-delay:${d.toFixed(2)}s;animation-duration:${(.7+(i%3)*.12).toFixed(2)}s"><path d="M0 0C1.1 3.4 4.3 6.6 4.3 10.4a4.3 4.3 0 1 1-8.6 0C-4.3 6.6-1.1 3.4 0 0Z" fill="url(#wi${g})" stroke="${sk}" stroke-width=".55" stroke-linejoin="round"/><ellipse cx="-1.7" cy="9.6" rx=".9" ry="2" fill="#fff" opacity=".75"/></g></g>`}return o};
+const snow0=(x0,x1,y,n)=>{let o='';for(let i=0;i<n;i++){const x=x0+(x1-x0)*i/Math.max(1,n-1),d=-((i*41)%100)/100*5,k=(.2+(i%3)*.07)*1.4;o+=`<g transform="translate(${x.toFixed(1)} ${y+(i%2)*6})"><g class="wi-snow" style="animation-delay:${d.toFixed(2)}s;animation-duration:${(4.4+(i%3)*.8).toFixed(1)}s"><g transform="rotate(${(i*23)%60}) scale(${k})"><use href="#wisfo"/><use href="#wisf"/></g></g></g>`}return o};
+const pel0=(x0,x1,y,n)=>{let o='';for(let i=0;i<n;i++){const x=x0+(x1-x0)*i/Math.max(1,n-1),d=-((i*29)%100)/100*.9;o+=`<g transform="translate(${x.toFixed(1)} ${y+(i%3)*5})"><g class="wi-rain" style="animation-delay:${d.toFixed(2)}s;animation-duration:${(.8+(i%3)*.1).toFixed(2)}s"><circle r="3.8" fill="#e3f4ff" stroke="#2a78c8" stroke-width=".95"/><circle cx="-1.1" cy="-1.1" r="1.15" fill="#fff"/></g></g>`}return o};
+const bolt=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="wi-flash"><path d="M10 0 L-16 34 L-2 34 L-14 66 L22 22 L6 22 L18 0 Z" fill="#ffe56a" filter="url(#wib4)"/><path d="M10 0 L-16 34 L-2 34 L-14 66 L22 22 L6 22 L18 0 Z" fill="url(#wibolt)" stroke="#fff4b0" stroke-width="1"/></g></g>`;
+const flbg=()=>`<g class="wi-flashbg"><ellipse cx="100" cy="70" rx="95" ry="60" fill="url(#wiflk)"/></g>`;
+const wind=(y,n=3,col='#e9f1ff')=>[...Array(n)].map((_,i)=>`<g class="wi-wind" style="animation-delay:${-i*.55}s"><path d="M${30+i*12} ${y+i*16} H${118+i*6} a11 11 0 1 0 -11 -11" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" opacity=".9"/></g>`).join('');
+const fogb=(y)=>[0,1,2].map(i=>`<g class="wi-fog" style="animation-duration:${10+i*3}s;animation-direction:${i%2?'alternate-reverse':'alternate'}"><rect x="${30+i*8}" y="${y+i*15}" width="${130-i*14}" height="8" rx="4" fill="#cfd9ea" opacity="${.75-i*.15}" filter="url(#wib2)"/></g>`).join('');
+const thermo=(x,y,s,lvl,col)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-9" y="-56" width="18" height="86" rx="9" fill="#e8eef8" stroke="#9fb0cc" stroke-width="2"/><circle cy="38" r="17" fill="#e8eef8" stroke="#9fb0cc" stroke-width="2"/><circle cy="38" r="11" fill="${col}"/><rect x="-4" y="${-48+(1-lvl)*78}" width="8" height="${78*lvl+8}" rx="4" fill="${col}"/><ellipse cx="-3" cy="-30" rx="2" ry="14" fill="#fff" opacity=".6"/></g>`;
+const flake=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="26" fill="#5db4ff" opacity=".3" filter="url(#wib4)"/><g class="wi-spin2" style="animation-duration:24s"><use href="#wisfo" stroke-width="8"/><use href="#wisf" stroke-width="3.8"/></g></g>`;
+const spiral=(cx,cy,s,eye)=>{
+  const arm=(k,n,rMax,r0)=>{const pt=r=>{const t=k*2*Math.PI/n+(r-12)*.046,x=r*Math.cos(t),y=r*Math.sin(t);return x.toFixed(1)+' '+y.toFixed(1)};
+   const seg=(ra,rb,w,c,f)=>{let d='M'+pt(ra);for(let r=ra+3;r<=rb;r+=3)d+=' L'+pt(r);return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${f?' filter="url(#wib4)"':''}/>`};
+   const m=r0+(rMax-r0)*.4,e=r0+(rMax-r0)*.72;
+   return seg(r0,m,eye?24:20,'#b9c6de',1)+seg(m,e,eye?16:13,'#b9c6de',1)+seg(e,rMax,eye?9:8,'#b9c6de',1)+seg(r0,m,eye?13:11,'#eef3fb')+seg(m,e,eye?9:7,'#eef3fb')+seg(e,rMax,4,'#eef3fb')};
+  let a='';const n=eye?5:4;for(let k=0;k<n;k++)a+=arm(k,n,eye?76:70,eye?16:12);
+  if(eye)for(let k=0;k<3;k++)a+=arm(k+.5,3,58,30);
+  const core=eye?`<circle r="30" fill="url(#wicdo)"/><circle r="15" fill="none" stroke="#fff" stroke-width="9" filter="url(#wib2)"/><circle r="9" fill="#10244b"/><circle r="9" fill="none" stroke="#7fa6e8" stroke-width="1.5" opacity=".7"/>`:`<circle r="20" fill="url(#wicdo)"/><circle r="5" fill="#8fa7d4" opacity=".8"/>`;
+  return `<g transform="translate(${cx} ${cy}) scale(${s})"><circle r="${eye?82:72}" fill="#4a78c8" opacity=".38" filter="url(#wib8)"/><g class="wi-spinr">${a}${core}</g></g>`};
+const tornado=()=>{let o='';for(let i=0;i<8;i++){const rx=46-i*5.2,y=84+i*10,d=(i%2?-1:1)*(8-i)*.6;o+=`<g class="wi-sway" style="animation-delay:${-i*.35}s;animation-duration:${2.4+i*.1}s"><ellipse cx="${100+i*1.2}" cy="${y}" rx="${rx}" ry="${5+rx*.12}" fill="url(#wifn)" opacity=".95"/></g>`}
+  const deb=[0,1,2,3,4].map(i=>`<circle class="wi-dust" cx="${70+i*14}" cy="${150-(i%3)*8}" r="2" fill="#8a7c6c" style="animation-delay:${-i*.6}s"/>`).join('');
+  return o+deb+cloud(26,26,1.15,'D','wi-d1')};
+const dustp=()=>[0,1,2,3,4,5].map(i=>`<circle class="wi-dust" cx="${34+i*8}" cy="${100+(i*23)%50}" r="${2+(i%3)}" fill="#e3c88d" style="animation-delay:${-i*.5}s;animation-duration:${2.6+i%3*.5}s"/>`).join('');
+
+  const PR=[],X=q=>"\u0001"+(PR.push(q)-1)+"\u0001",rain=(...a)=>X(rain0(...a)),snow=(...a)=>X(snow0(...a)),pel=(...a)=>X(pel0(...a));
+  const YB={ra:115,hra:107,shra:120,tsc:114,tst:107,tsh:109,sn:115,snsh:120,mix:115,ip:115,fzra:115,bliz:106,ts:138};
+  const has=r=>r.test(t),sky=/cloud|sunny|clear|fair|overcast|sun\b/.test(t);
+  let k;
+  if(has(/tornado|funnel/))k="tor";
+  else if(has(/hurricane/))k="hur";
+  else if(has(/tropical (storm|depression)/))k="ts";
+  else if(has(/thunder|t-?storm|storm/))k=has(/severe|heavy|damag/)?"tsh":has(/scatter|isolat|chance|slight|few/)?"tsc":"tst";
+  else if(has(/blizzard/))k="bliz";
+  else if(has(/freezing (rain|drizzle)|ice storm|glaze/))k="fzra";
+  else if(has(/sleet|ice pellet/))k="ip";
+  else if(has(/(rain|drizzle|shower).*(snow|flurr)|(snow|flurr).*(rain|drizzle|shower)|wintry mix|rain\/snow/))k="mix";
+  else if(has(/snow shower|flurr/))k="snsh";
+  else if(has(/snow/))k="sn";
+  else if(has(/heavy rain|downpour|torrential/))k="hra";
+  else if(has(/shower/))k="shra";
+  else if(has(/rain|drizzle/))k="ra";
+  else if(has(/fog|mist/))k="fog";
+  else if(has(/haze/))k="haze";
+  else if(has(/smoke/))k="smoke";
+  else if(has(/dust|sand/))k="dust";
+  else if(has(/wind|breez|blustery|gust/)&&!sky)k="wind";
+  else if(has(/^\s*hot|heat/))k="hot";
+  else if(has(/^\s*(cold|frigid|arctic)/))k="cold";
+  else if(has(/mostly cloudy|considerable|broken|cloudy then|increasing clouds/))k="bkn";
+  else if(has(/partly|some clouds|scattered clouds|variable|partial/))k="sct";
+  else if(has(/mostly sunny|mostly clear|few clouds|a few|fair/))k="few";
+  else if(has(/overcast|cloud/))k="ovc";
+  else k="clr";
+  const mc=(x,y,s,tone)=>n?moon(x,y,s):sun(x,y,s);
+  const B={
+   clr:()=>n?stars()+moon(100,88,1.15):sun(100,90,1.15),
+   few:()=>n?stars()+moon(88,62,.9)+cloud(64,92,.65,'G','wi-d1'):sun(88,62,.95)+cloud(64,92,.65,'L','wi-d1'),
+   sct:()=>n?star(40,34,1.7,0)+star(170,52,1.4,1.1)+moon(78,64,.8)+cloud(40,66,1.1,'G','wi-d1'):sun(76,66,.85)+cloud(40,66,1.1,'L','wi-d1'),
+   bkn:()=>n?star(166,30,1.5,.5)+moon(70,46,.6)+cloud(18,40,.95,'G','wi-d2')+cloud(46,66,1.15,'G','wi-d1'):sun(66,48,.6)+cloud(18,40,.95,'G','wi-d2')+cloud(46,66,1.15,'L','wi-d1'),
+   ovc:()=>cloud(18,34,.95,'G','wi-d2')+cloud(46,60,1.1,'L','wi-d1'),
+   fog:()=>cloud(32,26,1.05,'G','wi-d1')+fogb(112),
+   haze:()=>sun(100,82,1)+`<rect x="10" y="70" width="180" height="70" fill="url(#wihz)" filter="url(#wib4)"/><g class="wi-fog"><rect x="30" y="124" width="140" height="8" rx="4" fill="#e6c88a" opacity=".7" filter="url(#wib2)"/></g>`,
+   smoke:()=>sun(100,70,.9,'url(#wisunR)')+cloud(26,70,1.15,'S','wi-d1')+`<g class="wi-fog"><rect x="34" y="134" width="132" height="9" rx="4" fill="#8d7b70" opacity=".7" filter="url(#wib2)"/></g>`,
+   dust:()=>cloud(26,34,1.15,'T','wi-d1')+dustp()+`<g class="wi-fog"><rect x="26" y="136" width="150" height="9" rx="4" fill="#c9a96a" opacity=".6" filter="url(#wib2)"/></g>`,
+   wind:()=>cloud(60,22,.8,'L','wi-d2')+wind(92,3),
+   shra:()=>n?star(166,30,1.5,.5)+moon(70,48,.6)+cloud(32,46,1.05,'G','wi-d1')+rain(56,142,106,6):sun(70,48,.65)+cloud(32,46,1.05,'G','wi-d1')+rain(56,142,106,6),
+   ra:()=>rain(58,152,118,9)+cloud(26,34,1.15,'G','wi-d1'),
+   hra:()=>rain(50,152,112,12,1)+cloud(26,26,1.15,'D','wi-d1'),
+   tsc:()=>(n?moon(66,46,.55):sun(66,46,.6))+cloud(32,40,1.05,'D','wi-d1')+rain(60,140,108,5)+bolt(98,88,.8),
+   tst:()=>flbg()+rain(52,150,118,7,1)+cloud(26,26,1.15,'D','wi-d1',1)+bolt(88,92,1),
+   tsh:()=>flbg()+rain(46,156,116,10,1)+cloud(26,24,1.2,'D','wi-d1',1)+bolt(70,92,.95)+bolt(118,96,.8),
+   sn:()=>snow(54,150,108,10)+cloud(26,34,1.15,'G','wi-d1'),
+   snsh:()=>(n?moon(70,48,.55):sun(70,48,.6))+snow(56,142,106,7)+cloud(32,46,1.05,'G','wi-d1'),
+   mix:()=>rain(58,100,116,4)+snow(108,150,108,5)+cloud(26,34,1.15,'G','wi-d1'),
+   ip:()=>pel(54,150,112,9)+cloud(26,34,1.15,'G','wi-d1'),
+   fzra:()=>rain(54,150,114,8,0,'dropI')+pel(66,138,120,3)+cloud(26,34,1.15,'G','wi-d1'),
+   bliz:()=>snow(40,160,98,14)+cloud(26,24,1.15,'G','wi-d1')+wind(120,2,'#cfe6ff'),
+   cold:()=>thermo(78,86,.95,.18,'#3fa0ff')+flake(142,82,1.1),
+   hot:()=>sun(66,66,.8)+thermo(142,84,.85,.92,'url(#wihg)'),
+   tor:()=>tornado(),
+   ts:()=>spiral(100,74,.82,0)+rain(62,138,142,6),
+   hur:()=>spiral(100,88,.95,1)
+  };
+  const body=B[k](),yb=YB[k]||115,vb='viewBox="10 0 180 180"',u2="wi"+(++_iu),sp=split&&PR.length>0;
+  const A=body.replace(/\u0001(\d+)\u0001/g,(m,i)=>sp?`<g clip-path="url(#${u2}a)">${PR[i]}</g>`:PR[i]);
+  const df=sp?`<defs><clipPath id="${u2}a"><rect x="-100" y="-100" width="500" height="${yb+100}"/></clipPath><clipPath id="${u2}b"><rect x="-100" y="${yb}" width="500" height="400"/></clipPath></defs>`:"";
+  return `<svg class="wxi" data-c="1" ${vb}>${df}${A}</svg>`+(sp?`<svg class="wxi wxp" data-c="1" ${vb} aria-hidden="true"><g clip-path="url(#${u2}b)">${PR.join("")}</g></svg>`:"");
+}
+
+/* scale and centre whatever icon is showing so its artwork fills the icon area evenly */
+function fitIcon(v){
+  if(!v)return;try{
+    v.setAttribute("viewBox","10 0 180 180");v.classList.add("nofx");const R=v.getCTM&&v.getCTM();if(!R)return;const inv=R.inverse();
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    v.querySelectorAll("path,circle,ellipse,rect,polygon,line,use,g").forEach(e=>{
+      if(e.tagName==="g"&&!e.hasAttribute("clip-path"))return;if(e.closest("defs,clipPath"))return;
+      const fl=(e.getAttribute("fill")||"")+(e.getAttribute("style")||"");if(/wiglow|wimglow|wiflk|wihz|wib/.test(fl)||e.hasAttribute("filter"))return;if(e.getAttribute("opacity")==="0")return;
+      let b;try{b=e.getBBox()}catch(_){return}if(!b||(!b.width&&!b.height))return;const m=inv.multiply(e.getCTM());
+      [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].forEach(([px,py])=>{const q=new DOMPoint(px,py).matrixTransform(m);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)})});
+    v.classList.remove("nofx");if(!(x1>x0))return;
+    if(v.querySelector(".wi-rain,.wi-snow,.wi-dust"))y1+=26;
+    const w=x1-x0,h=y1-y0,side=Math.max(w,h*180/156)*1.06,sh=side*156/180;   // the icon area is 180 x 156
+    v.setAttribute("viewBox",`${(x0+x1)/2-side/2} ${(y0+y1)/2-sh/2} ${side} ${sh}`);
+  }catch(e){}}
+const esc=s=>String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let U=1;const calcU=()=>{U=$("box").clientWidth/1500};
+function fitTxt(el,max,min,once){   // shrink the text until it fits its box (width, and two lines at most for the condition)
+  calcU();const cs=el.id==="cond";
+  for(let z=max;z>=min;z--){el.style.setProperty("--fs",z);
+    const lh=z*U*1.05,ok=el.scrollWidth<=el.clientWidth+1&&(!cs||el.scrollHeight<=(lh*2+20*U));
+    if(ok)return}}
+/* ------------------------------------ station 111 ------------------------------------ */
+let _dv=null,_dvT=0;
+async function stationGet(){
+  if(Date.now()-_dvT<C.stnEvery)return _dv;
+  _dvT=Date.now();
+  try{
+    const j=await J(C.relay+(C.relay.includes("?")?"&":"?")+"name="+C.call);
+    const e=j&&j.result==="ok"&&j.entries&&(j.entries.find(x=>String(x.name||"").toUpperCase()===C.call)||j.entries[0]);
+    if(!e||e.temp==null||Date.now()/1e3-(+e.time)>C.maxAge){_dv=null;return null}   // no report, or older than 20 minutes: the box switches to the NWS
+    const T=F(+e.temp),H=e.humidity==null?null:+e.humidity,ms=e.wind_speed==null?null:+e.wind_speed,mph=ms==null?null:Math.round(ms*2.23694),
+      gu=e.wind_gust==null?0:Math.round(+e.wind_gust*2.23694),deg=e.wind_direction==null?null:+e.wind_direction;
+    let dew=null;if(H>0){const a=17.625,b=243.04,g=Math.log(H/100)+a*(+e.temp)/(b+(+e.temp));dew=F(b*g/(a-g))}
+    let feel=T;
+    if(T>=80&&H!=null){let hi=.5*(T+61+(T-68)*1.2+H*.094);   // NWS heat index
+      if((hi+T)/2>=80){hi=-42.379+2.04901523*T+10.14333127*H-.22475541*T*H-.00683783*T*T-.05481717*H*H+.00122874*T*T*H+.00085282*T*H*H-.00000199*T*T*H*H;
+        if(H<13&&T<=112)hi-=((13-H)/4)*Math.sqrt((17-Math.abs(T-95))/17);else if(H>85&&T<=87)hi+=((H-85)/10)*((87-T)/5)}
+      feel=hi}
+    else if(T<=50&&mph!=null&&mph>3)feel=35.74+.6215*T-35.75*Math.pow(mph,.16)+.4275*T*Math.pow(mph,.16);
+    _dv={temp:T,hum:H,dew,pres:e.pressure==null?null:+e.pressure*0.0295300,feel,mph,dir:deg==null?"":DIRS[Math.round(deg/22.5)%16],deg,gust:gu,stn:true,
+      rain:(+(e.rain_mn!=null?e.rain_mn:0))/25.4,src:C.src,upd:"UPDATED "+new Date(+e.time*1e3).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).toUpperCase()};
+    return _dv;
+  }catch(e){_dv=null;return null}
+}
+/* pressure trend over the last ~3 hours at the nearest NWS station that reports pressure */
+let _ptr=null,_ptT=0;
+const ptrIcon=t=>!t?"":t==="flat"?'<svg class="ptr" viewBox="0 0 24 24" aria-label="steady"><rect x="4" y="10.5" width="16" height="3.4" rx="1.6" fill="#b9c4dc"/></svg>':`<svg class="ptr" viewBox="0 0 24 24" aria-label="${t==="up"?"rising":"falling"}" style="transform:${t==="up"?"none":"rotate(180deg)"}"><path d="M12 3 21 14h-6v7H9v-7H3z" fill="${t==="up"?"#7bd96b":"#ff3b30"}"/></svg>`;
+async function trendGet(){
+  if(Date.now()-_ptT<10*60e3)return _ptr;_ptT=Date.now();
+  try{
+    const since=encodeURIComponent(new Date(Date.now()-3.7*36e5).toISOString());
+    const rs=await Promise.allSettled(C.nws.slice(0,3).map(st=>J(`https://api.weather.gov/stations/${st}/observations?start=${since}&limit=60`)));
+    for(const r of rs){
+      if(r.status!=="fulfilled")continue;
+      const pts=((r.value&&r.value.features)||[]).map(f=>({t:Date.parse(f.properties.timestamp),p:num(f.properties.barometricPressure)})).filter(x=>x.p!=null&&!isNaN(x.t)).sort((a,b)=>a.t-b.t);
+      if(pts.length<2)continue;const last=pts[pts.length-1];if(Date.now()-last.t>90*60e3)continue;
+      const tg=last.t-3*36e5,first=pts.reduce((a,b)=>Math.abs(b.t-tg)<Math.abs(a.t-tg)?b:a);if(last.t-first.t<2*36e5)continue;
+      const d=(last.p-first.p)/100;_ptr=d>=1?"up":d<=-1?"down":"flat";return _ptr}
+    _ptr=null;
+  }catch(e){_ptr=null}
+  return _ptr}
+/* ------------------------------------ painting ------------------------------------ */
+let WS={mph:null,dir:"",deg:null,gust:0},showGust=false;
+function renderWind(){
+  const g=showGust&&WS.gust>0,v=g?WS.gust:WS.mph;
+  $("windL").textContent=g?"Wind Gusts":"Wind";
+  $("wind").innerHTML=v==null?"--":(!g&&v<1)?"CALM":`${g?"":esc(WS.dir)+" "}${v} <small>MPH</small>`.trim();
+  $("warrow").style.display=(!g&&WS.mph>0)?"block":"none";if(WS.deg!=null)$("warrow").style.transform=`rotate(${WS.deg+180}deg)`}
+setInterval(()=>{if(!(WS.gust>0)){if(showGust){showGust=false;renderWind()}return}
+  const L=$("windL"),S=$("windS");L.style.opacity=S.style.opacity=0;
+  setTimeout(()=>{showGust=!showGust;renderWind();L.style.opacity=S.style.opacity=1},320)},10000);   // every 10 s: Wind <-> Wind Gusts
+const unit=(v,u)=>`${v} <small>${u}</small>`;
+function paint(w){
+  $("ico").innerHTML=icon(w.cond,w.night);fitIcon($("ico").firstElementChild);
+  $("temp").textContent=Math.round(w.temp)+"°";
+  $("feel").textContent=Math.round(w.feel==null?w.temp:w.feel)+"°";
+  $("cond").textContent=w.cond||"—";fitTxt($("cond"),28,14);
+  WS={mph:w.mph,dir:w.dir,deg:w.deg,gust:w.gust||0};if(!WS.gust)showGust=false;renderWind();
+  $("hum").textContent=w.hum==null?"--":Math.round(w.hum)+"%";
+  $("dew").textContent=w.dew==null?"--":Math.round(w.dew)+"°";
+  $("pres").innerHTML=w.pres==null?"--":unit(w.pres.toFixed(2),"IN")+ptrIcon(_ptr);
+  $("vis").innerHTML=w.vis==null?"--":unit(Math.round(w.vis),"MILES");
+  $("rain").innerHTML=w.rain==null?"--":unit(w.rain.toFixed(2),"IN");
+  $("rainBox").style.display=w.stn?"":"none";$("visBox").classList.toggle("w2",!w.stn);   // rain total only when Station 111 is the source
+  $("src").textContent=w.src||"SOURCE: NATIONAL WEATHER SERVICE";$("upd").textContent=w.upd||"";
+  document.querySelectorAll(".m strong").forEach(e=>{e.style.removeProperty("--fs");if(e.id==="windS"||e.scrollWidth>e.clientWidth+1)fitTxt(e,29,14)});
+  {const s=$("src");s.style.fontSize="";let z=16;calcU();while(s.scrollWidth>s.clientWidth+1&&z>9){z-=.5;s.style.fontSize=z*U+"px"}}
+  postH()}
+let _lastW=null,_pv=0;
+async function show(w){   // one paint per refresh: Station 111 when it is reporting, the NWS otherwise
+  w={...w,night:isNight()};_lastW=w;const my=++_pv;
+  let d=null;try{d=(await Promise.race([Promise.all([stationGet(),trendGet()]),new Promise(r=>setTimeout(()=>r([null]),6000))]))[0]}catch(e){}
+  if(my!==_pv)return;
+  paint(d?{...w,...d,cond:w.cond,night:w.night,vis:w.vis}:w)}   // condition, icon and visibility always come from the NWS
+async function loadWx(){
+  const rs=await Promise.allSettled(C.nws.map(st=>J(`https://api.weather.gov/stations/${st}/observations/latest`)));
+  const obs=rs.filter(r=>r.status==="fulfilled").map(r=>r.value.properties).filter(o=>o&&Date.now()-Date.parse(o.timestamp)<3*36e5);
+  const newest=Math.max(0,...obs.filter(o=>num(o.temperature)!=null).map(o=>Date.parse(o.timestamp))),base=obs.find(o=>num(o.temperature)!=null&&newest-Date.parse(o.timestamp)<=20*60e3);
+  if(base){
+    const pick=f=>{for(const o of obs){const x=num(o[f]);if(x!=null)return x}return null};
+    const wo=obs.find(o=>num(o.windSpeed)!=null)||{},ws=num(wo.windSpeed),wd=num(wo.windDirection),g=num(wo.windGust);
+    const p=pick("barometricPressure"),vi=pick("visibility"),d=pick("dewpoint"),c=num(base.temperature),f=num(base.heatIndex)??num(base.windChill);
+    const co=obs.find(o=>o.textDescription&&Date.now()-Date.parse(o.timestamp)<90*60e3)||obs.find(o=>o.textDescription)||base;
+    return show({temp:F(c),cond:co.textDescription,night:/night/.test(co.icon||base.icon||(obs.find(o=>o.icon)||{}).icon||""),
+      mph:ws==null?null:Math.round(ws/1.609),dir:wd==null?"":DIRS[Math.round(wd/22.5)%16],deg:wd,gust:g?Math.round(g/1.609):0,
+      hum:pick("relativeHumidity"),dew:d==null?null:F(d),pres:p==null?null:p/3386.389,vis:vi==null?null:vi/1609.34,feel:f==null?null:F(f),
+      src:"SOURCE: NATIONAL WEATHER SERVICE",upd:"UPDATED "+new Date(base.timestamp).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).toUpperCase()})}
+  try{   // no recent NWS station report: the NWS hourly forecast for this point
+    const pt=(await J(`https://api.weather.gov/points/${C.lat},${C.lon}`)).properties;
+    const h=(await J(pt.forecastHourly)).properties.periods[0],m=/(\d+)/.exec(h.windSpeed||""),d=h.dewpoint&&h.dewpoint.value;
+    show({temp:h.temperature,cond:h.shortForecast,night:!h.isDaytime,mph:m?+m[1]:null,dir:h.windDirection||"",deg:null,gust:0,
+      hum:h.relativeHumidity&&h.relativeHumidity.value,dew:d==null?null:F(d),pres:null,vis:null,feel:null,upd:"FORECAST DATA"});
+  }catch(e){stationGet().then(d=>{if(d)paint({cond:"",night:isNight(),vis:null,...d})}).catch(()=>{})}   // NWS unreachable: still show the station
+}
+/* ------------------------------------ forecast: today + next 3 days ------------------------------------ */
+const DROP='<svg viewBox="0 0 24 24"><path d="M12 2C12 2 5 10.2 5 15a7 7 0 0 0 14 0C19 10.2 12 2 12 2z" fill="url(#gDrop2)"/></svg>';
+const WIND='<svg viewBox="0 0 24 24" fill="none" stroke="#bcd3ff" stroke-width="2.6" stroke-linecap="round"><path d="M3 9h10a3 3 0 1 0-3-3"/><path d="M3 15h14a3 3 0 1 1-3 3"/></svg>';
+const wtxt=(d,s)=>{s=String(s||"").replace(/\s*mph/i,"").replace(/\s*to\s*/i,"–").trim();return s?`${d||""} ${s}`.trim()+" mph":""};
+async function loadForecast(){
+  try{
+    const pt=(await J(`https://api.weather.gov/points/${C.lat},${C.lon}`)).properties,tz=pt.timeZone||"America/Chicago";
+    const per=(await J(pt.forecast)).properties.periods;
+    const key=iso=>new Intl.DateTimeFormat("en-CA",{timeZone:tz}).format(new Date(iso));
+    const today=key(new Date()),days=new Map(),now=Date.now();
+    per.forEach(p=>{const k=key(p.startTime);if(k<today)return;if(!days.has(k))days.set(k,[]);days.get(k).push(p)});
+    const on=p=>p&&Date.parse(p.startTime)<=now&&now<Date.parse(p.endTime);
+    const list=[...days.keys()].sort().slice(0,C.days).map(k=>{
+      const ps=days.get(k),day=ps.find(p=>p.isDaytime),nts=ps.filter(p=>!p.isDaytime),
+        night=day?(nts.find(n=>Date.parse(n.startTime)>=Date.parse(day.startTime))||null):nts[0];
+      const tonight=k===today&&on(night)&&!on(day),p=tonight?night:(day||ps[0]);
+      const d=new Date(k+"T12:00:00Z"),pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value;
+      return{label:k===today?(tonight?"TONIGHT":"TODAY"):new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"UTC"}).format(d).toUpperCase(),
+        sub:k===today?"":new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(d).toUpperCase(),
+        we:[0,6].includes(d.getUTCDay()),sum:p.shortForecast,night:!p.isDaytime,
+        hi:tonight?null:p.temperature,lo:tonight?p.temperature:((day&&night)?night.temperature:null),
+        wind:wtxt(p.windDirection,p.windSpeed),pop:Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0}});
+    if(!list.length)return;
+    $("fc").innerHTML=list.map(f=>`<div class="fr${f.we?" we":""}"><div class="fd">${f.label}${f.sub?`<small>${f.sub}</small>`:""}</div><div class="fi">${icon(f.sum,f.night)}</div>
+      <div class="ft"><div class="th">${f.hi!=null?`<span class="hi">${Math.round(f.hi)}°</span>`:""}${f.hi!=null&&f.lo!=null?"<i>/</i>":""}${f.lo!=null?`<span class="lo">${Math.round(f.lo)}°</span>`:""}</div>
+      <div class="tb"><span>${DROP}${f.pop}%</span>${f.wind?`<span>${WIND}${esc(f.wind)}</span>`:""}</div></div></div>`).join("");
+    document.querySelectorAll("#fc .tb").forEach(e=>{e.style.fontSize="";let z=18;calcU();while(e.scrollWidth>e.parentNode.clientWidth+1&&z>10){z-=.5;e.style.fontSize=z*U+"px"}});
+    document.querySelectorAll("#fc .fr").forEach(r=>{const t=r.querySelector(".th");t.style.fontSize="";let z=33;calcU();const w=r.querySelector(".ft").clientWidth;while(t.scrollWidth>w+1&&z>18){z-=.5;t.style.fontSize=z*U+"px"}});
+    postH();
+  }catch(e){}
+}
+/* ------------------------------------ run ------------------------------------ */
+function postH(){try{parent!==window&&parent.postMessage({prwxHeight:Math.ceil(document.documentElement.scrollHeight)},"*")}catch(e){}}   // lets the web page size the frame automatically
+loadWx();loadForecast();
+setInterval(loadWx,C.nwsEvery);setInterval(loadForecast,C.fcEvery);
+setInterval(()=>{if(_lastW)show(_lastW)},60e3);   // Station 111 re-checked every minute
+addEventListener("resize",()=>{if(_lastW)paint({..._lastW,...(_dv&&Date.now()/1e3>0?_dv:{})});loadForecast()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(_lastW)show(_lastW);postH()});
+</script></body></html>
