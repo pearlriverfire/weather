@@ -65,7 +65,7 @@
     <select id="site" aria-label="Radar site" style="font-size:13px;padding:4px 6px;max-width:260px"></select>
     <label><input type="checkbox" id="sitesOn" checked> Sites</label>
     <label>Opacity <input type="range" id="radarOp" min="10" max="100" value="65"></label>
-    <button id="radarPlay" type="button">❚❚</button><span class="rt" id="radarT">--</span>
+    <button id="radarPlay" type="button" title="Play the loop">▶ Play</button><button id="radarStop" type="button" title="Stop on the newest scan">■ Stop</button><span class="rt" id="radarT">--</span>
   </div>
   <div class="upd" id="upd">Loading…</div>
 </div>
@@ -181,11 +181,29 @@ draw();refresh();setInterval(refresh,REFRESH_SEC*1e3);
 /* Each site is its own free WMS: https://opengeo.ncep.noaa.gov/geoserver/{site}/ows  layer {site}_sr_bref (WSR-88D super-resolution base reflectivity)
    or {site}_bref1 (TDWR base reflectivity). The layers keep about two hours of scans and snap a requested time to the nearest scan. */
 const NWS_WMS="https://opengeo.ncep.noaa.gov/geoserver/";
+/* YOUR COLOR TABLE (GR-style .pal text). "Color: value r g b [r2 g2 b2]": the color at that value blends to the second color at the next value. Below the first value is transparent. */
+const PAL_TEXT=`Product: BR
+Units:  DBZ
+Step:   10
+Color:   10 37 225 125 2 97 6
+Color:   34   255 255 0  255 96 0
+Color:   45   255 0 0  155 0 0
+Color:   55   170 0 170 255 23 255
+Color:   65    0 0 0 255 255 255
+Color:   80   255 255 255 255 255 255`;
+const PAL=PAL_TEXT.split("\n").map(l=>l.match(/^\s*Color:\s*(.+)$/i)).filter(Boolean).map(m=>m[1].trim().split(/\s+/).map(Number)).filter(a=>a.length>=4&&a.every(isFinite)).map(a=>({v:a[0],c1:a.slice(1,4),c2:a.length>=7?a.slice(4,7):a.slice(1,4)})).sort((a,b)=>a.v-b.v);
+const hex=c=>"#"+c.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,"0")).join("");
+function sldFor(layer){   // the NWS server colors the raw reflectivity (dBZ) values with your table
+  const e=[`<ColorMapEntry color="#000000" quantity="-200" opacity="0"/>`,`<ColorMapEntry color="#000000" quantity="${PAL[0].v-.01}" opacity="0"/>`];
+  PAL.forEach((p,i)=>{const n=PAL[i+1];e.push(`<ColorMapEntry color="${hex(p.c1)}" quantity="${p.v}"/>`);
+    if(n)e.push(`<ColorMapEntry color="${hex(p.c2)}" quantity="${+(n.v-.01).toFixed(2)}"/>`);else e.push(`<ColorMapEntry color="${hex(p.c2)}" quantity="${p.v+100}"/>`)});
+  return`<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>${layer}</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><Opacity>1</Opacity><ColorMap type="ramp" extended="true">${e.join("")}</ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>`}
+let USE_SLD=true;   // falls back to the NWS default colors on its own if the server refuses custom colors
 const RADAR_SMOOTH_PX=2;   // 0 = sharp blocks, 2 = smooth, 4 = very soft
 const RADAR_FRAMES=10, RADAR_STEP_MIN=6, FRAME_MS=550, LAST_PAUSE_MS=1600;   // 10 frames x 6 minutes = the last hour
 let SITES=[{id:"KHDC",name:"Hammond, LA",type:"WSR-88D",lat:30.5239,lon:-90.4183},{id:"KLIX",name:"New Orleans/Baton Rouge, LA",type:"WSR-88D",lat:30.33667,lon:-89.82542},{id:"KMOB",name:"Mobile, AL",type:"WSR-88D",lat:30.67944,lon:-88.24},{id:"KJAN",name:"Jackson, MS",type:"WSR-88D",lat:32.31833,lon:-90.08}];
 let SITE="KHDC";try{SITE=localStorage.getItem("wxsite2")||"KHDC"}catch(e){}
-let RL=[],RTIMES=[],ri=0,rtimer=null,rplay=true,rstamp=0,SM={},siteLayer=L.layerGroup().addTo(map);
+let RL=[],RTIMES=[],ri=0,rtimer=null,rplay=false,rstamp=0,SM={},siteLayer=L.layerGroup().addTo(map);
 const rOp=()=>+document.getElementById("radarOp").value/100, rOn=()=>document.getElementById("radarOn").checked;
 const siteObj=()=>SITES.find(x=>x.id===SITE)||SITES[0];
 function layerFor(x){const w=x.id.toLowerCase();return{ws:w,layer:w+(x.type==="TDWR"?"_bref1":"_sr_bref")}}
@@ -196,10 +214,16 @@ function radarBuild(){
     const t=new Date(Date.now()-k*RADAR_STEP_MIN*6e4),o={layers:lf.layer,format:"image/png",transparent:true,version:"1.3.0",className:"radarTile",opacity:0,zIndex:5,detectRetina:true,maxZoom:18,
       attribution:'Radar: <a href="https://radar.weather.gov">NWS '+x.id+'</a>'};
     if(k)o.time=t.toISOString().replace(/\.\d+Z$/,"Z");   // newest frame: no time = the latest scan
+    if(USE_SLD)o.sld_body=sldFor(lf.layer);
     const l=L.tileLayer.wms(NWS_WMS+lf.ws+"/ows",o);l.addTo(map);RL.push(l);RTIMES.push(t);
+    if(!k)watchLayer(l);
   }
   ri=RL.length-1;radarShow();
 }
+let okTiles=0,badTiles=0;
+function watchLayer(l){okTiles=0;badTiles=0;
+  l.on("tileload",()=>{okTiles++});
+  l.on("tileerror",()=>{badTiles++;if(USE_SLD&&!okTiles&&badTiles>=3){USE_SLD=false;document.getElementById("radarT").title="The NWS server did not accept custom colors, so its default colors are shown";radarBuild()}})}
 function radarShow(){
   RL.forEach((l,i)=>l.setOpacity(rOn()&&i===ri?rOp():0));
   const x=siteObj();
@@ -236,10 +260,20 @@ async function loadSites(){
 }
 document.getElementById("radarOn").addEventListener("change",radarShow);
 document.getElementById("radarOp").addEventListener("input",radarShow);
-document.getElementById("radarPlay").addEventListener("click",e=>{rplay=!rplay;e.target.textContent=rplay?"❚❚":"▶";if(!rplay&&RL.length){ri=RL.length-1;radarShow()}});
+document.getElementById("radarPlay").addEventListener("click",()=>{rplay=true;clearTimeout(rtimer);radarTick()});
+document.getElementById("radarStop").addEventListener("click",()=>{rplay=false;clearTimeout(rtimer);if(RL.length){ri=RL.length-1;radarShow()}radarTick()});
 document.getElementById("names").addEventListener("change",e=>document.body.classList.toggle("nonames",!e.target.checked));
 document.getElementById("site").addEventListener("change",e=>pickSite(e.target.value));
 document.getElementById("sitesOn").addEventListener("change",drawSites);
+
+/* radar legend built from your color table */
+const RLEG=L.control({position:"bottomright"});
+RLEG.onAdd=()=>{const d=L.DomUtil.create("div","leg rleg"),lo=PAL[0].v,hi=PAL[PAL.length-1].v,st=[];
+  PAL.forEach((p,i)=>{const n=PAL[i+1],a=(p.v-lo)/(hi-lo)*100;st.push(hex(p.c1)+" "+a+"%");if(n)st.push(hex(p.c2)+" "+((n.v-.01-lo)/(hi-lo)*100)+"%")});
+  d.innerHTML=`<div style="margin-bottom:3px">RADAR dBZ</div><div style="width:200px;height:10px;border-radius:3px;background:linear-gradient(90deg,${st.join(",")})"></div><div style="display:flex;justify-content:space-between;width:200px;margin-top:2px"><span>${lo}</span>${PAL.slice(1).map(p=>`<span>${p.v}</span>`).join("")}</div>`;return d};
+RLEG.addTo(map);
+const rleg=()=>{const e=document.querySelector(".rleg");if(e)e.style.display=rOn()?"":"none"};
+document.getElementById("radarOn").addEventListener("change",rleg);rleg();
 document.documentElement.style.setProperty("--sm",RADAR_SMOOTH_PX+"px");
 drawSites();radarBuild();radarTick();loadSites();
 setInterval(()=>{if(Math.floor(Date.now()/3e5)!==rstamp)radarBuild()},60e3);   // a fresh set of scans every 5 minutes
