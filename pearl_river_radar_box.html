@@ -475,7 +475,7 @@ body.tk #lower.fc .fi .pp{font-size:20.7px;top:3%;right:4%}
 /* ===== radar box (website embed): the live box + the weather-alerts box, stacked in one 514 x 402 stage that scales to the frame ===== */
 html{width:100%;height:100%;overflow:hidden;background:transparent}
 body{width:514px!important;height:342px!important;position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden!important;background:transparent!important}
-body>*:not(#traffic):not(#alerts):not(script):not(style):not(svg){display:none!important}
+body>*:not(#traffic):not(#alerts):not(#wxMenu):not(#wxPlay):not(script):not(style):not(svg){display:none!important}
 .panel{left:0!important;width:514px!important}
 #traffic{top:0!important;height:342px!important}
 #alerts{top:0!important;height:342px!important;z-index:30;opacity:0;pointer-events:none;transition:opacity .7s}
@@ -500,6 +500,19 @@ body>*:not(#traffic):not(#alerts):not(script):not(style):not(svg){display:none!i
 #alerts #mapAlert{top:33px!important}
 #alerts #alg{top:41px!important}
 #alerts.nomap #alist,#alerts.nomap.map #alist{top:33px!important}
+/* ===== scene menu (left) + resume button (bottom right) ===== */
+#wxMenu{position:absolute;left:0;top:33px;bottom:4px;width:148px;z-index:40;transition:transform .3s}
+#wxMenu.col{transform:translateX(-148px)}
+#wxMenuL{height:100%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#5b7fc4 transparent;background:rgba(8,16,40,.84);border-right:2px solid #1863e5}
+#wxMenuL::-webkit-scrollbar{width:5px}#wxMenuL::-webkit-scrollbar-thumb{background:#5b7fc4;border-radius:3px}
+#wxMenuL .mi{display:block;width:100%;text-align:left;padding:5px 7px 5px 9px;font:800 10px/1.1 var(--cond);letter-spacing:.5px;text-transform:uppercase;color:#dbe6f8;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.09);cursor:pointer;white-space:normal}
+#wxMenuL .mi:hover{background:rgba(24,99,229,.5);color:#fff}
+#wxMenuL .mi.on{background:#1863e5;color:#fff}
+#wxMenuL .mi.hold{box-shadow:inset 4px 0 0 #ffd23a}
+#wxMenuT{position:absolute;left:148px;top:0;width:18px;height:34px;border:0;border-radius:0 6px 6px 0;background:rgba(8,16,40,.84);color:#fff;font:800 16px/34px var(--cond);padding:0;cursor:pointer;border-right:2px solid #1863e5}
+#wxMenuT:hover{background:#1863e5}
+#wxPlay{position:absolute;right:10px;bottom:12px;z-index:40;display:none;align-items:center;gap:6px;font:800 13px/1 var(--cond);letter-spacing:1px;text-transform:uppercase;color:#fff;background:rgba(8,16,40,.9);border:2px solid #fff;border-radius:999px;padding:6px 14px;cursor:pointer;transition:box-shadow .2s,background .2s}
+#wxPlay:hover{background:#1863e5;box-shadow:0 0 12px 2px rgba(120,170,255,.9)}
 </style>
 </head>
 <body>
@@ -565,6 +578,8 @@ body>*:not(#traffic):not(#alerts):not(script):not(style):not(svg){display:none!i
   <div id="mapAlert"></div><div id="alg"></div><div id="agkey"></div>
 </div>
 
+<div id="wxMenu"><div id="wxMenuL"></div><button id="wxMenuT" type="button" title="Hide / show the list">&#8249;</button></div>
+<button id="wxPlay" type="button" title="Resume the loop">&#9654; Play</button>
 <div id="lower" class="none">
   <div id="lTag">
     <svg viewBox="0 0 24 24"><path d="M12 2L1 21h22z" fill="#fff"/><path d="M11 9h2v6h-2zM11 16.5h2v2h-2z" fill="#c8102e"/></svg>
@@ -2483,6 +2498,12 @@ const KEY_DELAY=2200;   /* ms after a map scene starts before its key fades in (
 async function advance(){
   clearTimeout(schedT);const v=sceneVer,n=scenes.length,my=++advN;   // every advance supersedes any older one still waiting
   const wp=wantPin();
+  if(!wp&&HOLDKEY){   // a scene picked from the menu: stay on it (the loop is stopped) until Play is pressed
+    const hs=scenes.find(x=>scKey(x)===HOLDKEY);
+    if(!hs)HOLDKEY="";   // that scene is gone (an alert ended, a new location): back to looping
+    else{if(!(curSc&&scKey(curSc)===HOLDKEY)){const ok=await prepare(hs);if(v!==sceneVer||my!==advN)return;if(HOLDKEY&&ok){si=scenes.indexOf(hs);showScene(hs);holdBar()}}
+      schedT=setTimeout(advance,4e3);return}
+  }
   if(wp){   // tornado / severe thunderstorm warning for the selected location: the safety graphic covers the live box and stays up
     if(curSc!==wp){nextP=null;nextIdx=-1;showScene(wp)}
     schedT=setTimeout(advance,5e3);return}
@@ -2500,7 +2521,7 @@ async function advance(){
   }
   $("camMsg").textContent="NO FEED AVAILABLE";$("camMsg").style.display="flex";schedT=setTimeout(advance,20e3);
 }
-setInterval(()=>{try{if(scenes.length&&curSc&&curSc.sec<3000&&Date.now()-lastShow>curSc.sec*1e3+9000){clearTimeout(schedT);advance()}}catch(e){}},3000);   // watchdog: if a feed ever overstays its time, move on
+setInterval(()=>{try{if(scenes.length&&curSc&&!HOLDKEY&&curSc.sec<3000&&Date.now()-lastShow>curSc.sec*1e3+9000){clearTimeout(schedT);advance()}}catch(e){}},3000);   // watchdog: if a feed ever overstays its time, move on
 async function rebuildScenes(){
   const v=++sceneVer;clearTimeout(schedT);nextP=null;nextIdx=-1;
   const cams=await camsForLocation();if(v!==sceneVer)return;
@@ -2519,6 +2540,34 @@ async function rebuildScenes(){
   BASE=scenes.slice();si=-1;curSc=null;impWarm();syncAlertScenes(true);advance();
 }
 
+
+/* ===== scene menu: pick a view to stay on it; Play resumes the loop ===== */
+let HOLDKEY="";
+const scKey=sc=>sc.type+"|"+(sc.type==="cam"?(BASE.findIndex(x=>x===sc||(x.cam&&sc.cam&&x.cam===sc.cam))+":"+(sc.cam&&sc.cam.name||"")):"")+(sc.pin?"|pin":"");
+const scLabel=sc=>sc.type==="cam"?(sc.side||"Traffic Cam"):sc.type==="alm"?(sc.pin?"Active Warning":"Weather Warnings"):sc.type==="alw"?"Weather Watches":(sc.tag||sc.type);
+const holdBar=()=>{const p=$("prog");p.style.transition="none";p.style.width="100%"};
+function menuSig(){return scenes.map(scKey).join("~")+"#"+(curSc?scKey(curSc):"")+"#"+HOLDKEY}
+let _msig="";
+function renderMenu(force){
+  const sg=menuSig();if(sg===_msig&&!force)return;_msig=sg;
+  const L=$("wxMenuL"),keep=L.scrollTop,cur=curSc?scKey(curSc):"";
+  L.innerHTML=scenes.map(sc=>{const k=scKey(sc);return`<button type="button" class="mi${k===cur?" on":""}${k===HOLDKEY?" hold":""}" data-k="${esc(k)}" title="${esc(scLabel(sc))}">${esc(scLabel(sc))}</button>`}).join("");
+  L.scrollTop=keep;const on=L.querySelector(".mi.on");if(on&&!L.matches(":hover")){const t=on.offsetTop-L.clientHeight/2+on.offsetHeight/2;L.scrollTop=Math.max(0,t)}
+  $("wxPlay").style.display=HOLDKEY?"flex":"none";
+}
+async function pickScene(k){
+  const sc=scenes.find(x=>scKey(x)===k);if(!sc)return;
+  const my=++advN;clearTimeout(schedT);HOLDKEY=k;renderMenu(true);
+  if(curSc&&scKey(curSc)===k){holdBar();return}   // already on screen: just stop here
+  const ok=await prepare(sc);if(my!==advN)return;
+  if(!ok){HOLDKEY="";sc.bad=Date.now()+20e3;renderMenu(true);schedT=setTimeout(advance,300);return}   // that feed is not available right now: keep looping
+  nextP=null;nextIdx=-1;si=scenes.indexOf(sc);showScene(sc);holdBar();renderMenu(true);
+  schedT=setTimeout(advance,4e3);
+}
+$("wxMenuL").addEventListener("click",e=>{const b=e.target.closest(".mi");if(b)pickScene(b.dataset.k)});
+$("wxPlay").addEventListener("click",()=>{HOLDKEY="";const i=curSc?scenes.findIndex(x=>scKey(x)===scKey(curSc)):-1;if(i>=0)si=i;nextP=null;nextIdx=-1;renderMenu(true);clearTimeout(schedT);advance()});
+$("wxMenuT").addEventListener("click",()=>{const m=$("wxMenu"),c=m.classList.toggle("col");$("wxMenuT").innerHTML=c?"&#8250;":"&#8249;"});
+setInterval(()=>{try{renderMenu()}catch(e){}},700);
 
 setInterval(()=>{const n=new Date(),c=n.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}),d=(DTM?n.toLocaleDateString([],{month:"long",day:"numeric",year:"numeric"}):n.toLocaleDateString([],{weekday:"long"})).toUpperCase();
   if($("clk").textContent!==c)$("clk").textContent=c;
