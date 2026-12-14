@@ -631,21 +631,31 @@ function playIn(){if(!ANIM)return;ANIM=false;const f=$("fc");f.classList.remove(
 function fitTiles(){document.querySelectorAll("#fc .fx,#fc .fn").forEach(e=>{e.style.removeProperty("--fs");const m=e.classList.contains("fn")?26:19;for(let z=m;z>=8;z-=.5){e.style.setProperty("--fs",z);const w=e.classList.contains("fx")?e.firstElementChild.offsetWidth+14*U:e.scrollWidth;if(w<=e.clientWidth+1)break}})}
 function setView(v){VIEW=v;$("fcTitle").textContent=v==="day"?"Hourly Forecast":"Weekly Forecast";$("fcBtn").textContent=v==="day"?"Click for weekly forecast":"Click for hourly forecast";
   $("fcw").classList.toggle("hv",v==="day");ANIM=true;loadForecast()}   // the tiles (and their grid) are swapped together once the new ones are ready, so no half-and-half flash
-/* daily view: 24 hours starting at 9 PM tonight (the hourly NWS forecast; fewer if the NWS does not give that many) */
-async function loadHourly(){
-  const per=(await J(PT.forecastHourly)).properties.periods,now=Date.now();
+/* hourly view: 6 days; starts at 9 PM tonight, and after 9 PM at the current hour (each hour drops off as it passes) */
+let HPER=null,HFIRST=0,HHOUR=-1;
+async function loadHourly(){HPER=(await J(PT.forecastHourly)).properties.periods;renderHourly()}
+function renderHourly(){
+  const per=HPER,now=Date.now();if(!per||!per.length)return;
   const hr=iso=>+new Intl.DateTimeFormat("en-US",{hour:"numeric",hour12:false,timeZone:TZ}).format(new Date(iso))%24;
-  let i=per.findIndex(p=>Date.parse(p.endTime)>now&&hr(p.startTime)===21);if(i<0)i=0;   // 9 PM tonight
-  const hrs=per.slice(i,i+24);
-  const fcE=$("fc");fcE.classList.add("hrs");fcE.scrollTo({left:0,behavior:"instant"});
+  const cur=per.findIndex(p=>Date.parse(p.endTime)>now),nh=hr(new Date());
+  // daytime: start at 9 PM tonight. From 9 PM through the night: start at the hour we are in, and drop each hour as it passes.
+  let i=(nh>=21||nh<6)?Math.max(0,cur):per.findIndex(p=>Date.parse(p.endTime)>now&&hr(p.startTime)===21);if(i<0)i=Math.max(0,cur);
+  const hrs=per.slice(i,i+144);   // 6 days (or as far as the NWS goes)
+  HHOUR=Math.floor(now/36e5);
+  const fcE=$("fc"),keepSl=fcE.scrollLeft,oldFirst=HFIRST,wasHrs=fcE.classList.contains("hrs")&&!ANIM,tw0=(fcE.querySelector(".fr")||{}).offsetWidth||0;
+  HFIRST=Date.parse(hrs[0].startTime);
+  fcE.classList.add("hrs");fcE.scrollTo({left:0,behavior:"instant"});
   fcE.innerHTML=hrs.map((p,ix)=>{const pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value,pp=Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0,
       lab=new Intl.DateTimeFormat("en-US",{hour:"numeric",timeZone:TZ}).format(new Date(p.startTime)),dt=(new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:TZ}).format(new Date(p.startTime))+" "+new Intl.DateTimeFormat("en-US",{month:"numeric",day:"numeric",timeZone:TZ}).format(new Date(p.startTime))).toUpperCase(),wind=(p.windDirection||"")+" "+String(p.windSpeed||"").replace(/\s*mph/i,"").replace(/\s*to\s*/i," to ").trim(),
       mn=p.temperature;
     return `<div class="fr" style="--i:${ix%6}"><div class="fn"><span>${lab}</span><small>${dt}</small></div><div class="fi">${icon(fcIc(p.icon,p.shortForecast),!p.isDaytime)}${pp>0?`<b class="pp">${DROP}${pp}%</b>`:""}</div>
       <div class="ft${p.isDaytime?"":" tn"}"><b>${Math.round(mn)}°</b>${mn<=32?`<em class="adb">FREEZE ALERT</em>`:""}</div>
       <div class="fx"><span>${wind.trim()?WIND:""}${esc(wind)}${wind.trim()?" mph":""}</span></div></div>`}).join("");
-  calcU();fitTiles();playIn();arrows();postH();
+  calcU();fitTiles();
+  if(wasHrs&&keepSl>4){const gone=Math.round((HFIRST-oldFirst)/36e5),w=tw0||((fcE.querySelector(".fr")||{}).offsetWidth||0);fcE.scrollTo({left:Math.max(0,keepSl-Math.max(0,gone)*w),behavior:"instant"})}   // keep the place the viewer scrolled to when an hour drops off
+  playIn();arrows();postH();
 }
+setInterval(()=>{if(VIEW==="day"&&HPER&&Math.floor(Date.now()/36e5)!==HHOUR)try{renderHourly()}catch(e){}},15e3);   // each new hour: drop the hour that just passed
 async function loadForecast(){
   try{
     const pt=(await J(`https://api.weather.gov/points/${C.lat},${C.lon}`)).properties,tz=pt.timeZone||"America/Chicago";
