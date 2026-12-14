@@ -98,12 +98,15 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 /* ===== weekly / daily (hourly) forecast switch ===== */
 .fcw{position:relative}
 .fh{justify-content:space-between}
-#fcBtn{font:800 calc(15*var(--u))/1 var(--site);letter-spacing:calc(1*var(--u));text-transform:uppercase;color:#1a1200;background:linear-gradient(180deg,#ffd23a,#e0a300);border:0;border-radius:calc(6*var(--u));padding:calc(5*var(--u)) calc(13*var(--u));cursor:pointer;box-shadow:0 calc(1*var(--u)) calc(3*var(--u)) rgba(0,0,0,.35);transition:box-shadow .2s,transform .2s,filter .2s}
-#fcBtn:hover,#fcBtn:focus-visible{box-shadow:0 0 calc(10*var(--u)) calc(2*var(--u)) rgba(255,214,70,.95),0 0 calc(22*var(--u)) rgba(255,214,70,.65);filter:brightness(1.08);transform:translateY(calc(-1*var(--u)));outline:0}
+#fcBtn{font:800 calc(15*var(--u))/1 var(--site);letter-spacing:calc(1*var(--u));text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#4b5668,#2c3545);border:0;border-radius:calc(6*var(--u));padding:calc(5*var(--u)) calc(13*var(--u));cursor:pointer;box-shadow:0 calc(1*var(--u)) calc(3*var(--u)) rgba(0,0,0,.35);transition:box-shadow .2s,transform .2s,filter .2s}
+#fcBtn:hover,#fcBtn:focus-visible{box-shadow:0 0 calc(10*var(--u)) calc(2*var(--u)) rgba(255,255,255,.85),0 0 calc(22*var(--u)) rgba(170,205,255,.7);filter:brightness(1.25);transform:translateY(calc(-1*var(--u)));outline:0}
 #fcBtn:active{transform:none}
 #fc.hrs{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:calc((100% - 10*var(--u))/6);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
 #fc.hrs::-webkit-scrollbar{display:none}
 #fc.hrs .fr{scroll-snap-align:start}
+#fc.hrs .fn{flex-direction:column;height:calc(46*var(--u));gap:calc(2*var(--u));padding-bottom:calc(3*var(--u))}
+#fc.hrs .fn span{line-height:1}
+#fc.hrs .fn small{font:700 calc(14*var(--u))/1 var(--cond);letter-spacing:calc(1*var(--u));color:#b9c8e8;text-shadow:none}
 .arr{display:none;position:absolute;top:58%;z-index:30;width:calc(34*var(--u));height:calc(34*var(--u));margin-top:calc(-17*var(--u));border:0;border-radius:50%;background:rgba(10,21,54,.82);color:#fff;font:800 calc(26*var(--u))/calc(30*var(--u)) var(--site);padding:0;cursor:pointer;transition:box-shadow .2s,background .2s}
 .arr.al{left:calc(5*var(--u))}.arr.ar{right:calc(5*var(--u))}
 .fcw.hv .arr{display:block}
@@ -159,7 +162,7 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
       <div class="m" id="visBox"><label>Visibility</label><strong id="vis">--</strong></div>
       <div class="m" id="rainBox"><label>Rain Total</label><strong id="rain">--</strong></div>
     </div>
-    <div class="fcw" id="fcw"><div class="fh"><b id="fcTitle">Weekly Forecast</b><button id="fcBtn" type="button">Daily Forecast</button></div><div id="fc"></div><button class="arr al" id="fcL" type="button" aria-label="Earlier hours">&#8249;</button><button class="arr ar" id="fcR" type="button" aria-label="Later hours">&#8250;</button></div>
+    <div class="fcw" id="fcw"><div class="fh"><b id="fcTitle">Weekly Forecast</b><button id="fcBtn" type="button">Click for hourly forecast</button></div><div id="fc"></div><button class="arr al" id="fcL" type="button" aria-label="Earlier hours">&#8249;</button><button class="arr ar" id="fcR" type="button" aria-label="Later hours">&#8250;</button></div>
   </div>
 </div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -613,18 +616,18 @@ const shortSum1=t=>{t=String(t||"").replace(/\s+/g," ").trim().replace(/Rain Sho
   return t.replace(/^Slight Chance (.+)$/i,"Few $1 Possible").replace(/^Chance (.+)$/i,"Chance of $1")};
 let VIEW="week",PT=null,TZ="America/Chicago";
 function fitTiles(){document.querySelectorAll("#fc .fx,#fc .fn").forEach(e=>{e.style.removeProperty("--fs");const m=e.classList.contains("fn")?26:19;for(let z=m;z>=8;z-=.5){e.style.setProperty("--fs",z);const w=e.classList.contains("fx")?e.firstElementChild.offsetWidth+14*U:e.scrollWidth;if(w<=e.clientWidth+1)break}})}
-function setView(v){VIEW=v;$("fcTitle").textContent=v==="day"?"Daily Forecast":"Weekly Forecast";$("fcBtn").textContent=v==="day"?"Weekly Forecast":"Daily Forecast";
+function setView(v){VIEW=v;$("fcTitle").textContent=v==="day"?"Daily Forecast":"Weekly Forecast";$("fcBtn").textContent=v==="day"?"Click for weekly forecast":"Click for hourly forecast";
   $("fcw").classList.toggle("hv",v==="day");$("fc").classList.toggle("hrs",v==="day");$("fc").scrollLeft=0;loadForecast()}
-/* daily view: the hours of the day, starting at the coming 12 AM (the hourly NWS forecast) */
+/* daily view: 24 hours starting at 9 PM tonight (the hourly NWS forecast; fewer if the NWS does not give that many) */
 async function loadHourly(){
   const per=(await J(PT.forecastHourly)).properties.periods,now=Date.now();
   const hr=iso=>+new Intl.DateTimeFormat("en-US",{hour:"numeric",hour12:false,timeZone:TZ}).format(new Date(iso))%24;
-  let i=per.findIndex(p=>Date.parse(p.startTime)>now&&hr(p.startTime)===0);if(i<0)i=0;
+  let i=per.findIndex(p=>Date.parse(p.endTime)>now&&hr(p.startTime)===21);if(i<0)i=0;   // 9 PM tonight
   const hrs=per.slice(i,i+24);
   $("fc").innerHTML=hrs.map(p=>{const pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value,pp=Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0,
-      lab=new Intl.DateTimeFormat("en-US",{hour:"numeric",timeZone:TZ}).format(new Date(p.startTime)),wind=(p.windDirection||"")+" "+String(p.windSpeed||"").replace(/\s*mph/i,"").replace(/\s*to\s*/i," to ").trim(),
+      lab=new Intl.DateTimeFormat("en-US",{hour:"numeric",timeZone:TZ}).format(new Date(p.startTime)),dt=new Intl.DateTimeFormat("en-US",{month:"numeric",day:"numeric",timeZone:TZ}).format(new Date(p.startTime)),wind=(p.windDirection||"")+" "+String(p.windSpeed||"").replace(/\s*mph/i,"").replace(/\s*to\s*/i," to ").trim(),
       mn=p.temperature;
-    return `<div class="fr"><div class="fn">${lab}</div><div class="fi">${icon(fcIc(p.icon,p.shortForecast),!p.isDaytime)}${pp>0?`<b class="pp">${DROP}${pp}%</b>`:""}</div>
+    return `<div class="fr"><div class="fn"><span>${lab}</span><small>${dt}</small></div><div class="fi">${icon(fcIc(p.icon,p.shortForecast),!p.isDaytime)}${pp>0?`<b class="pp">${DROP}${pp}%</b>`:""}</div>
       <div class="ft${p.isDaytime?"":" tn"}"><b>${Math.round(mn)}°</b>${mn<=32?`<em class="adb">FREEZE ALERT</em>`:""}</div>
       <div class="fx"><span>${wind.trim()?WIND:""}${esc(wind)}${wind.trim()?" mph":""}</span></div></div>`}).join("");
   calcU();fitTiles();postH();
