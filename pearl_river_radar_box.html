@@ -511,6 +511,7 @@ body>*:not(#traffic):not(#alerts):not(#wxMenu):not(#wxCtl):not(script):not(style
 #wxMenuL .mi.hold{box-shadow:inset 4px 0 0 #ffd23a}
 #wxMenuT{position:absolute;left:148px;top:0;width:18px;height:34px;border:0;border-radius:0 6px 6px 0;background:rgba(8,16,40,.84);color:#fff;font:800 16px/34px var(--cond);padding:0;cursor:pointer;border-right:2px solid #1863e5}
 #wxMenuT:hover{background:#1863e5}
+body.snap .mapw,body.snap #alerts,body.snap video,body.snap #alerts *{transition:none!important}
 #wxCtl{position:absolute;left:10px;bottom:12px;z-index:40;display:flex;align-items:center;gap:6px}
 #wxCtl button{position:static;z-index:auto}
 #wxPlay{display:flex;align-items:center;gap:6px;font:800 13px/1 var(--cond);letter-spacing:1px;text-transform:uppercase;color:#fff;background:rgba(8,16,40,.9);border:2px solid #fff;border-radius:999px;padding:6px 14px;cursor:pointer;transition:box-shadow .2s,background .2s}
@@ -2580,7 +2581,7 @@ async function stepScene(d){
     const sc=scenes[((i+d*t)%n+n)%n];
     HOLDKEY=scKey(sc);renderMenu(true);
     const ok=await prepare(sc);if(my!==advN)return;
-    if(ok){nextP=null;nextIdx=-1;si=scenes.indexOf(sc);showScene(sc);holdBar();renderMenu(true);schedT=setTimeout(advance,4e3);return}
+    if(ok){nextP=null;nextIdx=-1;si=scenes.indexOf(sc);document.body.classList.add("snap");showScene(sc);void document.body.offsetWidth;setTimeout(()=>document.body.classList.remove("snap"),80);holdBar();renderMenu(true);schedT=setTimeout(advance,4e3);return}
   }
   HOLDKEY="";renderMenu(true);schedT=setTimeout(advance,300);
 }
