@@ -619,7 +619,7 @@ async function loadForecast(){
     if(!list.length)return;
     $("fc").innerHTML=list.map(f=>{const mn=Math.min(...[f.hi,f.lo].filter(x=>x!=null)),fz=isFinite(mn)&&mn<=32;
       return `<div class="fr${f.we?" we":""}${f.label==="TODAY"||f.label==="TONIGHT"?" now":""}"><div class="fn">${f.label}</div><div class="fi">${icon(f.sum,f.night)}${f.pop>0?`<b class="pp">${DROP}${f.pop}%</b>`:""}</div>
-      <div class="ft${f.label==="TONIGHT"?" tn":""}"><b>${f.hi==null?"--":Math.round(f.hi)+"°"}</b>${f.lo==null?"":`<span class="lo">${Math.round(f.lo)}°</span>`}${fz?`<em class="adb">FREEZE ALERT</em>`:""}</div>
+      <div class="ft${f.label==="TONIGHT"?" tn":""}"><b>${f.hi==null?(f.lo==null?"--":Math.round(f.lo)+"°"):Math.round(f.hi)+"°"}</b>${f.hi==null||f.lo==null?"":`<span class="lo">${Math.round(f.lo)}°</span>`}${fz?`<em class="adb">FREEZE ALERT</em>`:""}</div>
       <div class="fx"><span>${f.wind?WIND:""}${esc(f.wind)}</span></div></div>`}).join("");
     calcU();document.querySelectorAll("#fc .fx,#fc .fn").forEach(e=>{e.style.removeProperty("--fs");const m=e.classList.contains("fn")?26:19;for(let z=m;z>=8;z-=.5){e.style.setProperty("--fs",z);const w=e.classList.contains("fx")?e.firstElementChild.offsetWidth+14*U:e.scrollWidth;if(w<=e.clientWidth+1)break}});
     postH();
