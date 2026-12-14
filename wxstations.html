@@ -64,8 +64,10 @@
     <label><input type="checkbox" id="radarOn" checked> Radar</label>
     <select id="site" aria-label="Radar site" style="font-size:13px;padding:4px 6px;max-width:260px"></select>
     <label><input type="checkbox" id="sitesOn" checked> Sites</label>
+    <label title="Off = the NWS default colors"><input type="checkbox" id="myCol" checked> My colors</label>
     <label>Opacity <input type="range" id="radarOp" min="10" max="100" value="65"></label>
     <button id="radarPlay" type="button" title="Play the loop">▶ Play</button><button id="radarStop" type="button" title="Stop on the newest scan">■ Stop</button><span class="rt" id="radarT">--</span>
+    <span id="radarS" style="font-size:11px;font-weight:700;color:#445;max-width:340px"></span>
   </div>
   <div class="upd" id="upd">Loading…</div>
 </div>
@@ -198,12 +200,13 @@ function sldFor(layer){   // the NWS server colors the raw reflectivity (dBZ) va
   PAL.forEach((p,i)=>{const n=PAL[i+1];e.push(`<ColorMapEntry color="${hex(p.c1)}" quantity="${p.v}"/>`);
     if(n)e.push(`<ColorMapEntry color="${hex(p.c2)}" quantity="${+(n.v-.01).toFixed(2)}"/>`);else e.push(`<ColorMapEntry color="${hex(p.c2)}" quantity="${p.v+100}"/>`)});
   return`<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>${layer}</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><Opacity>1</Opacity><ColorMap type="ramp" extended="true">${e.join("")}</ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>`}
-let USE_SLD=true;   // falls back to the NWS default colors on its own if the server refuses custom colors
+let USE_SLD=true,AUTO_OFF=false;   // falls back to the NWS default colors on its own if the server refuses custom colors
 const RADAR_SMOOTH_PX=2;   // 0 = sharp blocks, 2 = smooth, 4 = very soft
 const RADAR_FRAMES=10, RADAR_STEP_MIN=6, FRAME_MS=550, LAST_PAUSE_MS=1600;   // 10 frames x 6 minutes = the last hour
 let SITES=[{id:"KHDC",name:"Hammond, LA",type:"WSR-88D",lat:30.5239,lon:-90.4183},{id:"KLIX",name:"New Orleans/Baton Rouge, LA",type:"WSR-88D",lat:30.33667,lon:-89.82542},{id:"KMOB",name:"Mobile, AL",type:"WSR-88D",lat:30.67944,lon:-88.24},{id:"KJAN",name:"Jackson, MS",type:"WSR-88D",lat:32.31833,lon:-90.08}];
 let SITE="KHDC";try{SITE=localStorage.getItem("wxsite2")||"KHDC"}catch(e){}
 let RL=[],RTIMES=[],ri=0,rtimer=null,rplay=false,rstamp=0,SM={},siteLayer=L.layerGroup().addTo(map);
+const useSld=()=>document.getElementById("myCol").checked&&!AUTO_OFF;
 const rOp=()=>+document.getElementById("radarOp").value/100, rOn=()=>document.getElementById("radarOn").checked;
 const siteObj=()=>SITES.find(x=>x.id===SITE)||SITES[0];
 function layerFor(x){const w=x.id.toLowerCase();return{ws:w,layer:w+(x.type==="TDWR"?"_bref1":"_sr_bref")}}
@@ -214,16 +217,37 @@ function radarBuild(){
     const t=new Date(Date.now()-k*RADAR_STEP_MIN*6e4),o={layers:lf.layer,format:"image/png",transparent:true,version:"1.3.0",className:"radarTile",opacity:0,zIndex:5,detectRetina:true,maxZoom:18,
       attribution:'Radar: <a href="https://radar.weather.gov">NWS '+x.id+'</a>'};
     if(k)o.time=t.toISOString().replace(/\.\d+Z$/,"Z");   // newest frame: no time = the latest scan
-    if(USE_SLD)o.sld_body=sldFor(lf.layer);
+    if(useSld())o.sld_body=sldFor(lf.layer);
     const l=L.tileLayer.wms(NWS_WMS+lf.ws+"/ows",o);l.addTo(map);RL.push(l);RTIMES.push(t);
     if(!k)watchLayer(l);
   }
-  ri=RL.length-1;radarShow();
+  ri=RL.length-1;radarShow();radarProbe();
 }
 let okTiles=0,badTiles=0;
 function watchLayer(l){okTiles=0;badTiles=0;
   l.on("tileload",()=>{okTiles++});
-  l.on("tileerror",()=>{badTiles++;if(USE_SLD&&!okTiles&&badTiles>=3){USE_SLD=false;document.getElementById("radarT").title="The NWS server did not accept custom colors, so its default colors are shown";radarBuild()}})}
+  l.on("tileerror",()=>{badTiles++;if(useSld()&&!okTiles&&badTiles>=3){AUTO_OFF=true;setStat("Custom colors were refused by the NWS server: showing NWS colors");radarBuild()}})}
+
+function setStat(t){const e=document.getElementById("radarS");if(e){e.textContent=t;e.title=t}}
+/* a quick test request so the page can say what the NWS server answered */
+async function radarProbe(){
+  const x=siteObj(),lf=layerFor(x),my=useSld(),base=NWS_WMS+lf.ws+"/ows?service=WMS&version=1.1.1&request=GetMap&layers="+lf.layer+"&styles=&srs=EPSG:4326&bbox="+[x.lon-2,x.lat-2,x.lon+2,x.lat+2].join(",")+"&width=64&height=64&format=image/png&transparent=true";
+  const test=async(u)=>{
+    const r=await fetch(u,{cache:"no-store"}),ct=r.headers.get("content-type")||"";
+    if(!/image/.test(ct)){const t=(await r.text()).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,160);return{ok:false,msg:"server said: "+(t||ct||("HTTP "+r.status))}}
+    const bm=await createImageBitmap(await r.blob()),c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(bm,0,0,64,64);
+    const d=g.getImageData(0,0,64,64).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return{ok:true,pct:Math.round(n/40.96)}};
+  try{
+    const a=await test(base);
+    if(!a.ok){setStat(x.id+": "+a.msg);return}
+    let msg=x.id+" "+(a.pct?"has echoes ("+a.pct+"% of the area)":"has no rain echoes right now (or no recent scan)");
+    if(my){const b=await test(base+"&sld_body="+encodeURIComponent(sldFor(lf.layer)));
+      if(!b.ok){AUTO_OFF=true;msg+=" - custom colors refused ("+b.msg+"), using NWS colors";radarBuild()}
+      else if(a.pct&&!b.pct){AUTO_OFF=true;msg+=" - custom colors came back empty, using NWS colors";radarBuild()}
+      else msg+=" - your colors OK"}
+    setStat(msg);
+  }catch(e){setStat(x.id+": could not test the NWS server from this page ("+(e&&e.message||e)+")")}
+}
 function radarShow(){
   RL.forEach((l,i)=>l.setOpacity(rOn()&&i===ri?rOp():0));
   const x=siteObj();
@@ -265,6 +289,7 @@ document.getElementById("radarStop").addEventListener("click",()=>{rplay=false;c
 document.getElementById("names").addEventListener("change",e=>document.body.classList.toggle("nonames",!e.target.checked));
 document.getElementById("site").addEventListener("change",e=>pickSite(e.target.value));
 document.getElementById("sitesOn").addEventListener("change",drawSites);
+document.getElementById("myCol").addEventListener("change",()=>{AUTO_OFF=false;radarBuild()});
 
 /* radar legend built from your color table */
 const RLEG=L.control({position:"bottomright"});
