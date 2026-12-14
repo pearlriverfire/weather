@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>St. Tammany Parish Weather Stations</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0b1730}
+  #map{position:absolute;inset:0}
+  .bar{position:absolute;z-index:1000;top:10px;left:50px;right:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+  .bar>*{pointer-events:auto}
+  .ttl{background:#0b1f4a;color:#fff;font-weight:800;letter-spacing:.04em;padding:9px 14px;border-radius:8px;border-left:6px solid #d3202a;box-shadow:0 2px 8px #0006;font-size:15px}
+  select{font:700 15px system-ui,Arial,sans-serif;padding:9px 12px;border-radius:8px;border:2px solid #1863e5;background:#fff;color:#0b1f4a;box-shadow:0 2px 8px #0006;cursor:pointer}
+  .upd{background:#fffffff0;color:#0b1f4a;font-size:12px;font-weight:700;padding:7px 10px;border-radius:8px;box-shadow:0 2px 8px #0005}
+  /* station value markers */
+  .wm{transform:translate(-50%,-50%);white-space:nowrap;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-weight:800;font-size:15px;color:#fff;border:2px solid #fff;box-shadow:0 2px 6px #0008;cursor:pointer;line-height:1.1}
+  .wm small{font-weight:700;font-size:10px;opacity:.9}
+  .wm.old{background:#6b7280!important;opacity:.85}
+  .wm svg{width:18px;height:18px;flex:none;filter:drop-shadow(0 0 1px #0008)}
+  .nm{position:absolute;left:50%;top:100%;transform:translate(-50%,3px);font-size:10px;font-weight:700;color:#0b1f4a;background:#fffffff0;padding:1px 5px;border-radius:4px;box-shadow:0 1px 3px #0005}
+  .wmw{position:relative}
+  .leaflet-popup-content{margin:10px 12px;font-size:13px;line-height:1.45;min-width:190px}
+  .leaflet-popup-content b.h{display:block;font-size:14px;color:#0b1f4a;border-bottom:2px solid #d3202a;margin-bottom:4px;padding-bottom:2px}
+  .leaflet-popup-content table{border-collapse:collapse;width:100%}
+  .leaflet-popup-content td{padding:1px 0}.leaflet-popup-content td+td{text-align:right;font-weight:700}
+  .leaflet-popup-content .t{color:#667;font-size:11px;margin-top:4px}
+  .leg{background:#fffffff0;padding:6px 10px;border-radius:8px;box-shadow:0 2px 8px #0005;font-size:11px;font-weight:700;color:#0b1f4a}
+  .leg i{display:inline-block;width:150px;height:9px;border-radius:5px;vertical-align:middle;margin:0 6px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="bar">
+  <div class="ttl">ST. TAMMANY PARISH WEATHER STATIONS</div>
+  <select id="var" aria-label="Weather variable">
+    <option value="temp">Temperature</option>
+    <option value="wind">Wind (speed and direction)</option>
+    <option value="gust">Wind gusts</option>
+    <option value="hum">Humidity</option>
+    <option value="dew">Dew point</option>
+    <option value="pres">Pressure</option>
+    <option value="rain">Rain today</option>
+    <option value="rain1h">Rain last hour</option>
+    <option value="rain24">Rain last 24 hours</option>
+  </select>
+  <div class="upd" id="upd">Loading…</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ============ SETTINGS ============ */
+const RELAY="https://aprs-relay.mitchellgeissler.workers.dev/";   // your Cloudflare relay (it must list every call sign below in ALLOWED)
+const MAX_AGE_MIN=20;         // a station that has not reported for this long is greyed out
+const REFRESH_SEC=60;         // how often the numbers are reloaded
+/* The stations. Coordinates are from the overlay's station list: check them against aprs.fi and correct any that are off. */
+const STATIONS=[
+  {call:"GW6059",name:"Station 111 - Pearl River",lat:30.4049,lon:-89.7755},
+  {call:"GW6348",name:"Station 16 - Oak Harbor",lat:30.2300,lon:-89.7960},
+  {call:"GW6347",name:"FD1 Headquarters - Slidell",lat:30.2790,lon:-89.7800},
+  {call:"GW6357",name:"FD1 Training Academy - Slidell",lat:30.3150,lon:-89.8150},
+  {call:"GW6440",name:"Station 31 - Lacombe",lat:30.3150,lon:-89.9314},
+  {call:"GW6346",name:"STP 911 - Lacombe",lat:30.3589,lon:-89.9329},
+  {call:"GW6345",name:"Station 21 - Madisonville",lat:30.4044,lon:-90.1570},
+  {call:"GW6343",name:"Station 51 - Folsom",lat:30.6302,lon:-90.1873},
+  {call:"GW6344",name:"Station 93 - Bush",lat:30.6088,lon:-89.9001},
+  {call:"GW6342",name:"Lee Rd. Fire Department",lat:30.6250,lon:-90.0440}
+];
+/* ============ MAP ============ */
+const map=L.map("map",{zoomControl:true}).setView([30.52,-89.93],10);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Weather data: <a href="https://aprs.fi">aprs.fi</a> (CWOP)'}).addTo(map);
+
+/* ============ DATA ============ */
+const DIRS=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const rnd=x=>Math.floor(+x+.5+1e-9), fx2=x=>(Math.floor(+x*100+.5+1e-6)/100).toFixed(2);
+const toF=c=>c*9/5+32, mph=ms=>ms*2.23694, inch=mm=>mm/25.4;
+function parse(e){
+  if(!e)return null;
+  const num=v=>v==null||v===""?null:+v, T=num(e.temp), H=num(e.humidity);
+  let dew=null;if(T!=null&&H>0){const a=17.625,b=243.04,g=Math.log(H/100)+a*T/(b+T);dew=toF(b*g/(a-g))}
+  const ws=num(e.wind_speed),wg=num(e.wind_gust),wd=num(e.wind_direction),p=num(e.pressure);
+  return{time:+e.time,
+    temp:T==null?null:toF(T),hum:H,dew,
+    wind:ws==null?null:mph(ws),gust:wg==null?(ws==null?null:0):mph(wg),deg:wd,
+    pres:p==null?null:p*0.0295300,
+    rain:inch(num(e.rain_mn)||0),rain1h:inch(num(e.rain_1h)||0),rain24:inch(num(e.rain_24h)||0)};   // aprs.fi leaves out zero values
+}
+const DATA={};
+async function load(s){
+  try{
+    const r=await fetch(RELAY+(RELAY.includes("?")?"&":"?")+"name="+s.call,{cache:"no-store"});
+    const j=await r.json();
+    const e=j&&j.result==="ok"&&j.entries&&(j.entries.find(x=>String(x.name||"").toUpperCase()===s.call)||j.entries[0]);
+    DATA[s.call]=parse(e);
+  }catch(err){DATA[s.call]=null}
+}
+/* ============ DISPLAY ============ */
+const RAMP=[[20,"#5b2a86"],[32,"#3b5bdb"],[45,"#1ea7e6"],[58,"#18b26a"],[70,"#f2c200"],[82,"#f08a00"],[92,"#e03131"],[102,"#8f1d1d"]];
+function ramp(v,stops){if(v<=stops[0][0])return stops[0][1];for(let i=1;i<stops.length;i++)if(v<=stops[i][0]){const a=stops[i-1],b=stops[i],t=(v-a[0])/(b[0]-a[0]),h=c=>[1,3,5].map(k=>parseInt(c.substr(k,2),16)),A=h(a[1]),B=h(b[1]);return"rgb("+A.map((x,k)=>Math.round(x+(B[k]-x)*t)).join(",")+")"}return stops[stops.length-1][1]}
+const BLUE=[[0,"#6aa6e8"],[1,"#2f7be0"],[10,"#1863e5"]];
+const SPEED=[[0,"#2f9e6b"],[10,"#d9a400"],[20,"#e8590c"],[35,"#c92a2a"],[50,"#7b1fa2"]];
+const VARS={
+  temp:{c:d=>ramp(d.temp,RAMP),t:d=>d.temp==null?null:rnd(d.temp)+"°",   leg:["20°","100°",RAMP]},
+  wind:{c:d=>ramp(d.wind,SPEED),t:d=>d.wind==null?null:(d.deg!=null?DIRS[Math.round(d.deg/22.5)%16]+" ":"")+rnd(d.wind)+"<small>MPH</small>",arrow:true,leg:["0 mph","50 mph",SPEED]},
+  gust:{c:d=>ramp(d.gust,SPEED),t:d=>d.gust==null?null:rnd(d.gust)+"<small>MPH</small>",arrow:true,leg:["0 mph","50 mph",SPEED]},
+  hum:{c:d=>ramp(d.hum,[[20,"#d9822b"],[50,"#18b26a"],[100,"#1863e5"]]),t:d=>d.hum==null?null:rnd(d.hum)+"%",leg:["20%","100%",[[20,"#d9822b"],[50,"#18b26a"],[100,"#1863e5"]]]},
+  dew:{c:d=>ramp(d.dew,[[30,"#5b7fdc"],[50,"#18b26a"],[65,"#f2a900"],[75,"#e8590c"]]),t:d=>d.dew==null?null:rnd(d.dew)+"°",leg:["30°","75°",[[30,"#5b7fdc"],[50,"#18b26a"],[65,"#f2a900"],[75,"#e8590c"]]]},
+  pres:{c:d=>ramp(d.pres,[[29.6,"#8a5cc2"],[30,"#1863e5"],[30.4,"#18b26a"]]),t:d=>d.pres==null?null:fx2(d.pres)+"<small>IN</small>",leg:["29.60","30.40",[[29.6,"#8a5cc2"],[30,"#1863e5"],[30.4,"#18b26a"]]]},
+  rain:{c:d=>ramp(d.rain,BLUE),t:d=>d.rain==null?null:fx2(d.rain)+"<small>IN</small>",leg:["0","10 in",BLUE]},
+  rain1h:{c:d=>ramp(d.rain1h,BLUE),t:d=>d.rain1h==null?null:fx2(d.rain1h)+"<small>IN</small>",leg:["0","10 in",BLUE]},
+  rain24:{c:d=>ramp(d.rain24,BLUE),t:d=>d.rain24==null?null:fx2(d.rain24)+"<small>IN</small>",leg:["0","10 in",BLUE]}
+};
+const arrowSvg=deg=>`<svg viewBox="0 0 24 24" style="transform:rotate(${deg+180}deg)"><path d="M12 2 L19 21 L12 16.5 L5 21 Z" fill="#fff"/></svg>`;   // wind blows toward the arrow tip
+const MK={};
+function popup(s,d,old){
+  if(!d)return`<b class="h">${s.name}</b>No report from ${s.call}.`;
+  const row=(a,b)=>b==null?"":`<tr><td>${a}</td><td>${b}</td></tr>`;
+  const w=d.wind==null?null:(d.deg!=null?DIRS[Math.round(d.deg/22.5)%16]+" ":"")+rnd(d.wind)+" mph";
+  return`<b class="h">${s.name}</b><table>
+    ${row("Temperature",d.temp==null?null:rnd(d.temp)+"°F")}${row("Wind",w)}${row("Gusts",d.gust==null?null:rnd(d.gust)+" mph")}
+    ${row("Humidity",d.hum==null?null:rnd(d.hum)+"%")}${row("Dew point",d.dew==null?null:rnd(d.dew)+"°F")}
+    ${row("Pressure",d.pres==null?null:fx2(d.pres)+" in")}${row("Rain today",fx2(d.rain)+" in")}
+    ${row("Rain last hour",fx2(d.rain1h)+" in")}${row("Rain 24 hours",fx2(d.rain24)+" in")}</table>
+    <div class="t">${s.call} · ${old?"OLD report from ":"updated "}${new Date(d.time*1e3).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</div>`;
+}
+function draw(){
+  const v=VARS[document.getElementById("var").value];
+  let ok=0;
+  for(const s of STATIONS){
+    const d=DATA[s.call],old=!d||(Date.now()/1e3-d.time)>MAX_AGE_MIN*60;
+    const txt=d&&v.t(d),has=txt!=null;
+    if(d&&!old)ok++;
+    const bg=has?v.c(d):"#6b7280",arr=v.arrow&&has&&d.deg!=null?arrowSvg(d.deg):"";
+    const html=`<div class="wmw"><div class="wm${old?" old":""}" style="background:${bg}">${arr}<span>${has?txt:"--"}</span></div><div class="nm">${s.name.split(" - ").pop()}</div></div>`;
+    const icon=L.divIcon({className:"",html,iconSize:[0,0]});
+    if(!MK[s.call]){MK[s.call]=L.marker([s.lat,s.lon],{icon}).addTo(map).bindPopup("")}
+    MK[s.call].setIcon(icon);MK[s.call].setPopupContent(popup(s,d,old));
+  }
+  document.getElementById("upd").textContent=ok+" of "+STATIONS.length+" stations reporting · "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  legend(v);
+}
+let LEG;
+function legend(v){
+  if(LEG)map.removeControl(LEG);
+  const st=v.leg[2],lo=st[0][0],hi=st[st.length-1][0],g=st.map(a=>a[1]+" "+Math.round((a[0]-lo)/(hi-lo)*100)+"%").join(",");
+  LEG=L.control({position:"bottomleft"});
+  LEG.onAdd=()=>{const d=L.DomUtil.create("div","leg");d.innerHTML=`${v.leg[0]}<i style="background:linear-gradient(90deg,${g})"></i>${v.leg[1]}`;return d};
+  LEG.addTo(map);
+}
+async function refresh(){await Promise.all(STATIONS.map(load));draw()}
+document.getElementById("var").addEventListener("change",draw);
+draw();refresh();setInterval(refresh,REFRESH_SEC*1e3);
+</script>
+</body>
+</html>
