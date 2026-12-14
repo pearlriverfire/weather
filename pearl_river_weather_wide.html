@@ -101,7 +101,7 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 #fcBtn{font:800 calc(15*var(--u))/1 var(--site);letter-spacing:calc(1*var(--u));text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#76839a,#566277);border:0;border-radius:calc(6*var(--u));padding:calc(5*var(--u)) calc(13*var(--u));cursor:pointer;box-shadow:0 calc(1*var(--u)) calc(3*var(--u)) rgba(0,0,0,.35);transition:box-shadow .2s,transform .2s,filter .2s}
 #fcBtn:hover,#fcBtn:focus-visible{box-shadow:0 0 calc(10*var(--u)) calc(2*var(--u)) rgba(255,255,255,.85),0 0 calc(22*var(--u)) rgba(170,205,255,.7);filter:brightness(1.25);transform:translateY(calc(-1*var(--u)));outline:0}
 #fcBtn:active{transform:none}
-#fc.hrs{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:calc((100% - 10*var(--u))/6);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
+#fc.hrs{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:calc((100% - 10*var(--u))/6);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #fc.hrs::-webkit-scrollbar{display:none}
 #fc.hrs .fr{scroll-snap-align:start}
 #fc.hrs .fn{flex-direction:column;height:calc(52*var(--u));gap:calc(3*var(--u));padding-bottom:calc(3*var(--u))}
@@ -629,21 +629,22 @@ const shortSum1=t=>{t=String(t||"").replace(/\s+/g," ").trim().replace(/Rain Sho
 let VIEW="week",PT=null,TZ="America/Chicago",ANIM=false;
 function playIn(){if(!ANIM)return;ANIM=false;const f=$("fc");f.classList.remove("fcin");void f.offsetWidth;f.classList.add("fcin");clearTimeout(playIn.t);playIn.t=setTimeout(()=>f.classList.remove("fcin"),4200)}
 function fitTiles(){document.querySelectorAll("#fc .fx,#fc .fn").forEach(e=>{e.style.removeProperty("--fs");const m=e.classList.contains("fn")?26:19;for(let z=m;z>=8;z-=.5){e.style.setProperty("--fs",z);const w=e.classList.contains("fx")?e.firstElementChild.offsetWidth+14*U:e.scrollWidth;if(w<=e.clientWidth+1)break}})}
-function setView(v){VIEW=v;$("fcTitle").textContent=v==="day"?"Daily Forecast":"Weekly Forecast";$("fcBtn").textContent=v==="day"?"Click for weekly forecast":"Click for hourly forecast";
-  $("fcw").classList.toggle("hv",v==="day");$("fc").classList.toggle("hrs",v==="day");$("fc").scrollLeft=0;ANIM=true;loadForecast()}
+function setView(v){VIEW=v;$("fcTitle").textContent=v==="day"?"Hourly Forecast":"Weekly Forecast";$("fcBtn").textContent=v==="day"?"Click for weekly forecast":"Click for hourly forecast";
+  $("fcw").classList.toggle("hv",v==="day");ANIM=true;loadForecast()}   // the tiles (and their grid) are swapped together once the new ones are ready, so no half-and-half flash
 /* daily view: 24 hours starting at 9 PM tonight (the hourly NWS forecast; fewer if the NWS does not give that many) */
 async function loadHourly(){
   const per=(await J(PT.forecastHourly)).properties.periods,now=Date.now();
   const hr=iso=>+new Intl.DateTimeFormat("en-US",{hour:"numeric",hour12:false,timeZone:TZ}).format(new Date(iso))%24;
   let i=per.findIndex(p=>Date.parse(p.endTime)>now&&hr(p.startTime)===21);if(i<0)i=0;   // 9 PM tonight
   const hrs=per.slice(i,i+24);
-  $("fc").innerHTML=hrs.map((p,ix)=>{const pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value,pp=Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0,
+  const fcE=$("fc");fcE.classList.add("hrs");fcE.scrollTo({left:0,behavior:"instant"});
+  fcE.innerHTML=hrs.map((p,ix)=>{const pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value,pp=Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0,
       lab=new Intl.DateTimeFormat("en-US",{hour:"numeric",timeZone:TZ}).format(new Date(p.startTime)),dt=new Intl.DateTimeFormat("en-US",{month:"numeric",day:"numeric",timeZone:TZ}).format(new Date(p.startTime)),wind=(p.windDirection||"")+" "+String(p.windSpeed||"").replace(/\s*mph/i,"").replace(/\s*to\s*/i," to ").trim(),
       mn=p.temperature;
-    return `<div class="fr" style="--i:${Math.min(ix,5)}"><div class="fn"><span>${lab}</span><small>${dt}</small></div><div class="fi">${icon(fcIc(p.icon,p.shortForecast),!p.isDaytime)}${pp>0?`<b class="pp">${DROP}${pp}%</b>`:""}</div>
+    return `<div class="fr" style="--i:${ix%6}"><div class="fn"><span>${lab}</span><small>${dt}</small></div><div class="fi">${icon(fcIc(p.icon,p.shortForecast),!p.isDaytime)}${pp>0?`<b class="pp">${DROP}${pp}%</b>`:""}</div>
       <div class="ft${p.isDaytime?"":" tn"}"><b>${Math.round(mn)}°</b>${mn<=32?`<em class="adb">FREEZE ALERT</em>`:""}</div>
       <div class="fx"><span>${wind.trim()?WIND:""}${esc(wind)}${wind.trim()?" mph":""}</span></div></div>`}).join("");
-  calcU();fitTiles();playIn();postH();
+  calcU();fitTiles();playIn();arrows();postH();
 }
 async function loadForecast(){
   try{
@@ -665,7 +666,7 @@ async function loadForecast(){
         hi:tonight?null:p.temperature,lo:tonight?p.temperature:((day&&night)?night.temperature:null),
         wind:(p.windDirection||"")+" "+String(p.windSpeed||"").trim(),pop:Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0}});
     if(!list.length)return;
-    $("fc").innerHTML=list.map((f,ix)=>{const mn=Math.min(...[f.hi,f.lo].filter(x=>x!=null)),fz=isFinite(mn)&&mn<=32;
+    $("fc").classList.remove("hrs");$("fc").innerHTML=list.map((f,ix)=>{const mn=Math.min(...[f.hi,f.lo].filter(x=>x!=null)),fz=isFinite(mn)&&mn<=32;
       return `<div class="fr${f.we?" we":""}${f.label==="TODAY"||f.label==="TONIGHT"?" now":""}" style="--i:${ix}"><div class="fn">${f.label}</div><div class="fi">${icon(f.sum,f.night)}${f.pop>0?`<b class="pp">${DROP}${f.pop}%</b>`:""}</div>
       <div class="ft${f.label==="TONIGHT"?" tn":""}"><b>${f.hi==null?(f.lo==null?"--":Math.round(f.lo)+"°"):Math.round(f.hi)+"°"}</b>${f.hi==null||f.lo==null?"":`<span class="lo">${Math.round(f.lo)}°</span>`}${fz?`<em class="adb">FREEZE ALERT</em>`:""}</div>
       <div class="fx"><span>${f.wind?WIND:""}${esc(f.wind)}</span></div></div>`}).join("");
@@ -678,8 +679,10 @@ function postH(){try{parent!==window&&parent.postMessage({prwxHeight:Math.ceil(d
 loadWx();loadForecast();
 setInterval(loadWx,C.nwsEvery);setInterval(loadForecast,C.fcEvery);
 $("fcBtn").addEventListener("click",()=>setView(VIEW==="day"?"week":"day"));
-$("fcL").addEventListener("click",()=>{const f=$("fc");f.scrollBy({left:-f.clientWidth,behavior:"smooth"})});
-$("fcR").addEventListener("click",()=>{const f=$("fc");f.scrollBy({left:f.clientWidth,behavior:"smooth"})});
+function page(dir){const f=$("fc");if(!f.classList.contains("hrs"))return;const w=f.clientWidth+2*U,max=f.scrollWidth-f.clientWidth,cur=Math.round(f.scrollLeft/w),pg=Math.max(0,Math.min(Math.round(max/w),cur+dir));
+  if(pg===cur)return;f.scrollTo({left:Math.min(pg*w,max),behavior:"instant"});ANIM=true;playIn();arrows()}   // next / earlier six hours build in with the same animation
+function arrows(){const f=$("fc"),on=f.classList.contains("hrs");$("fcL").style.visibility=on&&f.scrollLeft>4?"visible":"hidden";$("fcR").style.visibility=on&&f.scrollLeft<f.scrollWidth-f.clientWidth-4?"visible":"hidden"}
+$("fcL").addEventListener("click",()=>page(-1));$("fcR").addEventListener("click",()=>page(1));$("fc").addEventListener("scroll",arrows);
 setInterval(()=>{if(_lastW)show(_lastW)},60e3);   // Station 111 re-checked every minute
 addEventListener("resize",()=>{if(_lastW)paint({..._lastW,...(_dv&&Date.now()/1e3>0?_dv:{})});loadForecast()});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(_lastW)show(_lastW);postH()});
