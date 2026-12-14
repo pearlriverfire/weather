@@ -19,6 +19,9 @@
   .ctl button{font:800 13px system-ui,Arial,sans-serif;border:0;border-radius:6px;background:#1863e5;color:#fff;padding:5px 10px;cursor:pointer}
   .ctl .rt{min-width:64px;text-align:center;color:#d3202a}
   body.nonames .nm{display:none}
+  /* radar smoothing: blends the blocky radar pixels (smooth scaling plus a light blur) */
+  .radarTile img,.radarTile.leaflet-layer{image-rendering:auto!important}
+  .radarTile{filter:blur(var(--sm,2px))}
   /* station value markers */
   .wm{transform:translate(-50%,-50%);white-space:nowrap;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-weight:800;font-size:15px;color:#fff;border:2px solid #fff;box-shadow:0 2px 6px #0008;cursor:pointer;line-height:1.1}
   .wm small{font-weight:700;font-size:10px;opacity:.9}
@@ -79,7 +82,7 @@ const STATIONS=[
   {call:"GW6342",name:"ST. 63 - LEE RD, LA",lat:30.62500,lon:-90.04400}
 ];
 /* ============ MAP ============ */
-const map=L.map("map",{zoomControl:true}).setView([30.52,-89.93],10);
+const map=L.map("map",{zoomControl:true}).setView([30.43,-89.94],11);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Weather data: <a href="https://aprs.fi">aprs.fi</a> (CWOP)'}).addTo(map);
 
 /* ============ DATA ============ */
@@ -167,6 +170,7 @@ async function refresh(){await Promise.all(STATIONS.map(load));draw()}
 document.getElementById("var").addEventListener("change",draw);
 draw();refresh();setInterval(refresh,REFRESH_SEC*1e3);
 /* ============ RADAR (Iowa State Mesonet NEXRAD base reflectivity mosaic: free, public, updates every 5 minutes) ============ */
+const RADAR_SMOOTH_PX=2;   // 0 = sharp blocks, 2 = smooth, 4 = very soft
 const RADAR_FRAMES=10, RADAR_STEP_MIN=5, FRAME_MS=550, LAST_PAUSE_MS=1600, RADAR_MAX_NATIVE=10;   // 10 frames = the last 45 minutes
 let RL=[],RTIMES=[],ri=0,rtimer=null,rplay=true,rstamp=0;
 const rOp=()=>+document.getElementById("radarOp").value/100, rOn=()=>document.getElementById("radarOn").checked;
@@ -175,7 +179,7 @@ function radarBuild(){
   rstamp=Math.floor(Date.now()/3e5);
   for(let k=RADAR_FRAMES-1;k>=0;k--){
     const off=k*RADAR_STEP_MIN, name=off?"nexrad-n0q-900913-m"+String(off).padStart(2,"0")+"m":"nexrad-n0q-900913";
-    const l=L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/"+name+"/{z}/{x}/{y}.png?t="+rstamp,{opacity:0,maxNativeZoom:RADAR_MAX_NATIVE,maxZoom:18,zIndex:5,attribution:'Radar: <a href="https://mesonet.agron.iastate.edu">Iowa Environmental Mesonet</a> / NWS NEXRAD'});
+    const l=L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/"+name+"/{z}/{x}/{y}.png?t="+rstamp,{className:"radarTile",opacity:0,maxNativeZoom:RADAR_MAX_NATIVE,maxZoom:18,zIndex:5,attribution:'Radar: <a href="https://mesonet.agron.iastate.edu">Iowa Environmental Mesonet</a> / NWS NEXRAD'});
     l.addTo(map);RL.push(l);
     RTIMES.push(new Date(Math.floor((Date.now()-off*6e4)/3e5)*3e5));
   }
@@ -194,6 +198,7 @@ document.getElementById("radarOn").addEventListener("change",()=>{radarShow()});
 document.getElementById("radarOp").addEventListener("input",radarShow);
 document.getElementById("radarPlay").addEventListener("click",e=>{rplay=!rplay;e.target.textContent=rplay?"❚❚":"▶";if(!rplay&&RL.length){ri=RL.length-1;radarShow()}});
 document.getElementById("names").addEventListener("change",e=>document.body.classList.toggle("nonames",!e.target.checked));
+document.documentElement.style.setProperty("--sm",RADAR_SMOOTH_PX+"px");
 radarBuild();radarTick();
 setInterval(()=>{if(Math.floor(Date.now()/3e5)!==rstamp)radarBuild()},60e3);   // a new radar picture every 5 minutes
 
