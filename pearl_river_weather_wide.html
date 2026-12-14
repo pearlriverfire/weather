@@ -434,7 +434,7 @@ const nwsIc=(u,fb)=>{const m=/\/icons\/land\/(?:day|night)\/([^?]+)/.exec(u||"")
    Every number below can be tuned in FZC.
    ===================================================================================================== */
 const FZC={
-  rainLight:20, rainMod:30, rainHeavy:40,      // NWS-style dBZ steps: 20-29 light, 30-39 moderate (plain "Rain"), 40+ heavy (orange-yellow and up), 50+ red core
+  rainLight:10, rainMod:35, rainHeavy:44,      // dBZ steps: 10-34 light rain, 35-43 moderate (plain "Rain"), 44+ heavy rain
   snowLight:10, snowMod:20, snowHeavy:30,      // snow echoes are weaker, so the steps are lower
   share:.4,                                    // share of the pixels around the spot that must show the echo
   core:50,                                     // red core: thunderstorm-strength echo
@@ -475,7 +475,7 @@ function fzDecide(i){
   const gauge=!!G.raining;if(G.known)why.push("GAUGE "+(gauge?"rain":"dry"));
   // guard: a clear / few-cloud official sky with no gauge rain and only a weak echo is virga or clutter, not rain
   const skyOpen=(o.sky==="clr"||o.sky==="few")&&!o.wet;
-  const radarOK=radarWet&&!(skyOpen&&!gauge&&dbz<FZC.rainHeavy);
+  const radarOK=radarWet&&!(skyOpen&&!gauge&&dbz<FZC.rainMod);
   if(radarWet&&!radarOK)why.push("ECHO IGNORED (clear sky, no gauge)");
   // ---- intensity: the strongest of radar, gauge and the official word
   let lvl=0;                                  // 1 light, 2 moderate, 3 heavy
