@@ -631,15 +631,16 @@ function playIn(){if(!ANIM)return;ANIM=false;const f=$("fc");f.classList.remove(
 function fitTiles(){document.querySelectorAll("#fc .fx,#fc .fn").forEach(e=>{e.style.removeProperty("--fs");const m=e.classList.contains("fn")?26:19;for(let z=m;z>=8;z-=.5){e.style.setProperty("--fs",z);const w=e.classList.contains("fx")?e.firstElementChild.offsetWidth+14*U:e.scrollWidth;if(w<=e.clientWidth+1)break}})}
 function setView(v){VIEW=v;$("fcTitle").textContent=v==="day"?"Hourly Forecast":"Weekly Forecast";$("fcBtn").textContent=v==="day"?"Click for weekly forecast":"Click for hourly forecast";
   $("fcw").classList.toggle("hv",v==="day");ANIM=true;loadForecast()}   // the tiles (and their grid) are swapped together once the new ones are ready, so no half-and-half flash
-/* hourly view: 6 days; starts at 9 PM tonight, and after 9 PM at the current hour (each hour drops off as it passes) */
-let HPER=null,HFIRST=0,HHOUR=-1;
+/* hourly view: 6 days; starts at 9 PM tonight, and from 9 PM on at the next hour (the hour that just began drops off) */
+let HPER=null,HFIRST=0,HHOUR=-1;window.__build="hourly-next-hour 2026-12-13 21:19";
 async function loadHourly(){HPER=(await J(PT.forecastHourly)).properties.periods;renderHourly()}
 function renderHourly(){
   const per=HPER,now=Date.now();if(!per||!per.length)return;
   const hr=iso=>+new Intl.DateTimeFormat("en-US",{hour:"numeric",hour12:false,timeZone:TZ}).format(new Date(iso))%24;
   const cur=per.findIndex(p=>Date.parse(p.endTime)>now),nh=hr(new Date());
-  // daytime: start at 9 PM tonight. From 9 PM through the night: start at the hour we are in, and drop each hour as it passes.
-  let i=(nh>=21||nh<6)?Math.max(0,cur):per.findIndex(p=>Date.parse(p.endTime)>now&&hr(p.startTime)===21);if(i<0)i=Math.max(0,cur);
+  // daytime: start at 9 PM tonight. From 9 PM on: start at the NEXT hour (9:00 PM shows 10 PM first, 10:00 PM shows 11 PM first, and so on).
+  const nxt=per.findIndex(p=>Date.parse(p.startTime)>now);
+  let i=(nh>=21||nh<6)?Math.max(0,nxt):per.findIndex(p=>Date.parse(p.endTime)>now&&hr(p.startTime)===21);if(i<0)i=Math.max(0,nxt<0?cur:nxt);
   const hrs=per.slice(i,i+144);   // 6 days (or as far as the NWS goes)
   HHOUR=Math.floor(now/36e5);
   const fcE=$("fc"),keepSl=fcE.scrollLeft,oldFirst=HFIRST,wasHrs=fcE.classList.contains("hrs")&&!ANIM,tw0=(fcE.querySelector(".fr")||{}).offsetWidth||0;
