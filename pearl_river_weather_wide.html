@@ -639,7 +639,7 @@ async function loadHourly(){
   const hrs=per.slice(i,i+24);
   const fcE=$("fc");fcE.classList.add("hrs");fcE.scrollTo({left:0,behavior:"instant"});
   fcE.innerHTML=hrs.map((p,ix)=>{const pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value,pp=Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0,
-      lab=new Intl.DateTimeFormat("en-US",{hour:"numeric",timeZone:TZ}).format(new Date(p.startTime)),dt=new Intl.DateTimeFormat("en-US",{month:"numeric",day:"numeric",timeZone:TZ}).format(new Date(p.startTime)),wind=(p.windDirection||"")+" "+String(p.windSpeed||"").replace(/\s*mph/i,"").replace(/\s*to\s*/i," to ").trim(),
+      lab=new Intl.DateTimeFormat("en-US",{hour:"numeric",timeZone:TZ}).format(new Date(p.startTime)),dt=(new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:TZ}).format(new Date(p.startTime))+" "+new Intl.DateTimeFormat("en-US",{month:"numeric",day:"numeric",timeZone:TZ}).format(new Date(p.startTime))).toUpperCase(),wind=(p.windDirection||"")+" "+String(p.windSpeed||"").replace(/\s*mph/i,"").replace(/\s*to\s*/i," to ").trim(),
       mn=p.temperature;
     return `<div class="fr" style="--i:${ix%6}"><div class="fn"><span>${lab}</span><small>${dt}</small></div><div class="fi">${icon(fcIc(p.icon,p.shortForecast),!p.isDaytime)}${pp>0?`<b class="pp">${DROP}${pp}%</b>`:""}</div>
       <div class="ft${p.isDaytime?"":" tn"}"><b>${Math.round(mn)}°</b>${mn<=32?`<em class="adb">FREEZE ALERT</em>`:""}</div>
