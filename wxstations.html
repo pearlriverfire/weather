@@ -190,22 +190,29 @@ let RL=[],RTIMES=[],ri=0,rtimer=null,rplay=false,rstamp=0,SM={},siteLayer=L.laye
 const rOp=()=>+document.getElementById("radarOp").value/100, rOn=()=>document.getElementById("radarOn").checked;
 const siteObj=()=>SITES.find(x=>x.id===SITE)||SITES[0];
 function layerFor(x){const w=x.id.toLowerCase();return{ws:w,layer:w+(x.type==="TDWR"?"_bref1":"_sr_bref")}}
+const NWS_FAILED=new Set();   // sites the NWS GeoServer would not draw this session: they use the Iowa Mesonet single-site tiles instead
 function radarBuild(){
   RL.forEach(l=>map.removeLayer(l));RL=[];RTIMES=[];
   const x=siteObj(),lf=layerFor(x);rstamp=Math.floor(Date.now()/3e5);
+  if(NWS_FAILED.has(x.id)){   // fallback: newest scan only, from the Iowa Environmental Mesonet RIDGE single-site tiles (NWS Level 3 data)
+    const code=x.id.slice(1),prod=x.type==="TDWR"?"TZL":"N0B";
+    const l=L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::"+code+"-"+prod+"-0/{z}/{x}/{y}.png?t="+rstamp,{className:"radarTile",opacity:0,zIndex:5,maxNativeZoom:10,maxZoom:18,attribution:'Radar: <a href="https://mesonet.agron.iastate.edu/GIS/ridge.phtml">Iowa Environmental Mesonet</a> / NWS '+x.id});
+    l.addTo(map);RL.push(l);RTIMES.push(new Date());ri=0;radarShow();
+    setStat(x.id+": the NWS GeoServer has no radar images for this site, so this is the newest scan from the Iowa Mesonet (no loop)");
+    return}
   for(let k=RADAR_FRAMES-1;k>=0;k--){
     const t=new Date(Date.now()-k*RADAR_STEP_MIN*6e4),o={layers:lf.layer,format:"image/png",transparent:true,version:"1.3.0",className:"radarTile",opacity:0,zIndex:5,detectRetina:true,maxZoom:18,
       attribution:'Radar: <a href="https://radar.weather.gov">NWS '+x.id+'</a>'};
     if(k)o.time=t.toISOString().replace(/\.\d+Z$/,"Z");   // newest frame: no time = the latest scan
     const l=L.tileLayer.wms(NWS_WMS+lf.ws+"/ows",o);l.addTo(map);RL.push(l);RTIMES.push(t);
-    if(!k)watchLayer(l);
+    if(!k)watchLayer(l,x.id);
   }
   ri=RL.length-1;radarShow();radarProbe();
 }
 let okTiles=0,badTiles=0;
-function watchLayer(l){okTiles=0;badTiles=0;
+function watchLayer(l,id){okTiles=0;badTiles=0;
   l.on("tileload",()=>{okTiles++});
-  l.on("tileerror",()=>{badTiles++;if(!okTiles&&badTiles>=3)setStat("The NWS radar server is not returning images for this site")})}
+  l.on("tileerror",()=>{badTiles++;if(!okTiles&&badTiles>=3&&!NWS_FAILED.has(id)){NWS_FAILED.add(id);radarBuild()}})}
 
 function setStat(t){const e=document.getElementById("radarS");if(e){e.textContent=t;e.title=t}}
 /* a quick test request so the page can say what the NWS server answered */
@@ -218,7 +225,7 @@ async function radarProbe(){
     const d=g.getImageData(0,0,64,64).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return{ok:true,pct:Math.round(n/40.96)}};
   try{
     const a=await test(base);
-    if(!a.ok){setStat(x.id+": "+a.msg);return}
+    if(!a.ok){if(!NWS_FAILED.has(x.id)){NWS_FAILED.add(x.id);radarBuild();return}setStat(x.id+": "+a.msg);return}
     let msg=x.id+" "+(a.pct?"has echoes ("+a.pct+"% of the area)":"has no rain echoes right now (or no recent scan)");
     setStat(msg);
   }catch(e){setStat(x.id+": could not test the NWS server from this page ("+(e&&e.message||e)+")")}
