@@ -52,7 +52,7 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 .fi svg{width:calc(42*var(--u));height:calc(42*var(--u));display:block;filter:drop-shadow(0 calc(3*var(--u)) calc(4*var(--u)) rgba(0,0,0,.4))}
 .ft{min-width:0;text-align:right}
 .th{font:800 calc(20*var(--u))/1 var(--num);white-space:nowrap}
-.th .hi{color:var(--hi)}.th .lo{color:var(--lo)}.th i{font-style:normal;color:var(--muted);font-weight:700;margin:0 calc(3*var(--u))}
+.th .hi{color:var(--hi)}.th .lo{color:var(--lo);margin-left:calc(8*var(--u))}
 .tb{display:flex;justify-content:flex-end;align-items:center;gap:calc(8*var(--u));margin-top:calc(4*var(--u));font:700 calc(13*var(--u))/1 var(--cond);letter-spacing:calc(.5*var(--u));color:#dfe8fa;white-space:nowrap}
 .tb span{display:inline-flex;align-items:center;gap:calc(3*var(--u))}
 .tb svg{width:calc(11*var(--u));height:calc(11*var(--u));flex:none}
@@ -367,9 +367,6 @@ async function show(w){   // one paint per refresh: Station 111 when it is repor
   if(my!==_pv)return;
   const wf=await wxFuseApply(d?mixSt(w,d):w,d);if(my!==_pv)return;
   paint(wf)}   // condition, icon and visibility always come from the NWS
-let _sts=null;
-async function nwsStations(){   // the NWS's own nearest-station list for this point (the station weather.gov shows for the ZIP code); the configured list is the fallback
-  return C.nws}   // Slidell Airport (KASD) only: the same observation weather.gov shows for Pearl River
 const pwText=o=>{const L=(o&&o.presentWeather)||[];if(!L.length)return"";   // what the airport is reporting right now (-RA = light rain, and so on)
   const N={rain:"Rain",drizzle:"Drizzle",snow:"Snow",snow_grains:"Snow Grains",ice_crystals:"Ice Crystals",ice_pellets:"Ice Pellets",hail:"Hail",small_hail:"Small Hail/Snow Pellets",fog_mist:"Fog/Mist",fog:"Fog",freezing_fog:"Freezing Fog",haze:"Haze",smoke:"Smoke",dust:"Dust",sand:"Sand",thunderstorms:"Thunderstorm",freezing_rain:"Freezing Rain",freezing_drizzle:"Freezing Drizzle",mist:"Fog/Mist",squalls:"Windy",funnel_cloud:"Funnel Cloud",tornado:"Tornado"};
   const x=L.find(i=>/rain|drizzle|snow|ice|hail|thunder|freezing|tornado|funnel/.test(i.weather||""))||L[0];if(!x||!N[x.weather])return"";
@@ -513,6 +510,7 @@ function fzGauge(d){
   const win=H.filter(x=>now-x.t<=FZC.gaugeMin*6e4),rise=win.length?d.rain-win[0].r:0,before=H.filter(x=>now-x.t>FZC.gaugeMin*6e4).pop();
   const rise2=before?d.rain-before.r:rise;
   return{known:H.length>1,raining:rise2>=.009,rate:rise2*60/FZC.gaugeMin}}
+window.__build="official-obs-only 2026-12-16 08:45";   // type __build in the browser console: it tells you which copy of this file the page is really running
 async function wxFuseApply(w,d){
   if(!FZC.useRadar)return w;   // the icon and wording are the nearest official NWS/NOAA observation, exactly as reported (radar never changes them unless FZC.useRadar is set to true)
   try{
@@ -532,8 +530,7 @@ const obsNow=async st=>{   // newest official report for the station: the "lates
   c.sort((x,y)=>Date.parse(y.timestamp)-Date.parse(x.timestamp));
   return{properties:c.find(o=>num(o.temperature)!=null)||c[0]}};
 async function loadWx(){
-  const sts=await nwsStations();
-  const rs=await Promise.allSettled(sts.map(st=>obsNow(st)));
+  const rs=await Promise.allSettled(C.nws.map(st=>obsNow(st)));
   const lastK=rs.filter(r=>r.status==="fulfilled").map(r=>r.value.properties).find(o=>o&&ctext(o)&&Date.now()-Date.parse(o.timestamp)<8*36e5);   // newest official report with a condition; the forecast is never shown as current weather
   const obs=rs.filter(r=>r.status==="fulfilled").map(r=>r.value.properties).filter(o=>o&&Date.now()-Date.parse(o.timestamp)<3*36e5);
   const newest=Math.max(0,...obs.filter(o=>num(o.temperature)!=null).map(o=>Date.parse(o.timestamp))),base=obs.find(o=>num(o.temperature)!=null&&newest-Date.parse(o.timestamp)<=20*60e3);
@@ -541,7 +538,8 @@ async function loadWx(){
     const pick=f=>{for(const o of obs){const x=num(o[f]);if(x!=null)return x}return null};
     const wo=obs.find(o=>num(o.windSpeed)!=null)||{},ws=num(wo.windSpeed),wd=num(wo.windDirection),g=num(wo.windGust);
     const p=pick("barometricPressure"),vi=(()=>{const o=rs[0]&&rs[0].status==="fulfilled"?rs[0].value.properties:null;return o&&Date.now()-Date.parse(o.timestamp)<3*36e5?num(o.visibility):null})(),d=pick("dewpoint"),c=num(base.temperature),f=num(base.heatIndex)??num(base.windChill);
-    const co=(ctext(base)&&Date.now()-Date.parse(base.timestamp)<90*60e3?base:null)||obs.find(o=>ctext(o)&&Date.now()-Date.parse(o.timestamp)<90*60e3)||obs.find(o=>ctext(o))||base;
+    const k0=obs.find(o=>/\/KASD$/.test(o.station||""))||(rs[0]&&rs[0].status==="fulfilled"?rs[0].value.properties:null);   // Slidell Airport (KASD): the official station for Pearl River
+    const co=(k0&&ctext(k0)&&Date.now()-Date.parse(k0.timestamp)<90*60e3?k0:null)||obs.find(o=>ctext(o)&&Date.now()-Date.parse(o.timestamp)<90*60e3)||base;
     return show({temp:F(c),cond:ctext(co),ico:pwText(co)?ctext(co):nwsIc(co.icon,ctext(co)),night:/night/.test(co.icon||base.icon||(obs.find(o=>o.icon)||{}).icon||""),
       mph:ws==null?null:Math.round(ws/1.609),dir:wd==null?"":DIRS[Math.round(wd/22.5)%16],deg:wd,gust:g?Math.round(g/1.609):0,
       hum:pick("relativeHumidity"),dew:d==null?null:F(d),pres:p==null?null:p/3386.389,vis:vi==null?null:vi/1609.34,feel:f==null?null:F(f),
@@ -577,7 +575,7 @@ async function loadForecast(){
         wind:wtxt(p.windDirection,p.windSpeed),pop:Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0}});
     if(!list.length)return;
     $("fc").innerHTML=list.map(f=>`<div class="fr${f.we?" we":""}"><div class="fd">${f.label}${f.sub?`<small>${f.sub}</small>`:""}</div><div class="fi">${icon(f.sum,f.night)}</div>
-      <div class="ft"><div class="th">${f.hi!=null?`<span class="hi">${Math.round(f.hi)}°</span>`:""}${f.hi!=null&&f.lo!=null?"<i>/</i>":""}${f.lo!=null?`<span class="lo">${Math.round(f.lo)}°</span>`:""}</div>
+      <div class="ft"><div class="th">${f.hi!=null?`<span class="hi">${Math.round(f.hi)}°</span>`:""}${f.lo!=null?`<span class="lo">${Math.round(f.lo)}°</span>`:""}</div>
       <div class="tb"><span>${DROP}${f.pop}%</span>${f.wind?`<span>${WIND}${esc(f.wind)}</span>`:""}</div></div></div>`).join("");
     document.querySelectorAll("#fc .tb").forEach(e=>{e.style.fontSize="";let z=13;calcU();while(e.scrollWidth>e.parentNode.clientWidth+1&&z>8){z-=.5;e.style.fontSize=z*U+"px"}});
     document.querySelectorAll("#fc .fr").forEach(r=>{const t=r.querySelector(".th");t.style.fontSize="";let z=20;calcU();const w=r.querySelector(".ft").clientWidth;while(t.scrollWidth>w+1&&z>11){z-=.5;t.style.fontSize=z*U+"px"}});
