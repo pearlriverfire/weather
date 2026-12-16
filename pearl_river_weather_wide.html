@@ -672,9 +672,11 @@ function dayAlerts(list,k,tz){
   if(!k||!list||!list.length)return[];
   const u=Date.parse(k+"T00:00:00Z"),a=u-daOff(u,tz||"America/Chicago"),b=a+864e5,seen=new Set(),out=[];
   for(const p of list){const ev=String(p.event||"");if(!ev||/special weather statement|marine|test message|air quality/i.test(ev)||seen.has(ev))continue;
-    const s=Date.parse(p.onset||p.effective||p.sent),e=Date.parse(p.ends||p.expires),s2=isNaN(s)?-1/0:s,e2=isNaN(e)?1/0:e;
+    if(p.status&&p.status!=="Actual"||/cancel/i.test(p.messageType||""))continue;
+    const s=Date.parse(p.onset||p.effective||p.sent),e1=Date.parse(p.ends),e0=Date.parse(p.expires),e=Math.min(isNaN(e1)?1/0:e1,isNaN(e0)?1/0:e0),s2=isNaN(s)?-1/0:s,e2=e;   // in effect only until the alert ends OR its product expires, whichever is first (an expired or replaced watch is never shown)
     if(s2<b&&e2>a){seen.add(ev);out.push({t:ev.toUpperCase(),c:daCol(ev),o:/warning|emergency/i.test(ev)?0:/watch/i.test(ev)?1:2})}}
-  return out.sort((x,y)=>x.o-y.o).slice(0,2)}
+  const warned=new Set(out.filter(x=>x.o===0).map(x=>x.t.replace(/\s*WARNING$/,"")));   // a watch that has been upgraded to a warning for the same hazard is not shown next to it
+  return out.filter(x=>!(x.o===1&&warned.has(x.t.replace(/\s*WATCH$/,"")))).sort((x,y)=>x.o-y.o).slice(0,2)}
 const daBadge=(al,cls)=>al.map(x=>`<em class="${cls||"adb"}" style="background:${x.c};color:${daTxt(x.c)}">${x.t}</em>`).join("");
 let DAL=[],DAS="";
 async function loadDayAlerts(){try{const j=await J(`https://api.weather.gov/alerts/active?point=${C.lat},${C.lon}`);DAL=(j.features||[]).map(f=>f.properties);const s=DAL.map(p=>p.id||p.event).join();if(s!==DAS){DAS=s;if(PT&&VIEW!=="day")loadForecast()}}catch(e){}}
