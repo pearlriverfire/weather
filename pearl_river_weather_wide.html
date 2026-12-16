@@ -462,6 +462,8 @@ const nwsIc=(u,fb)=>{const m=/\/icons\/land\/(?:day|night)\/([^?]+)/.exec(u||"")
    Every number below can be tuned in FZC.
    ===================================================================================================== */
 const FZC={
+  useRadar:false,                             // false = show exactly what the nearest official observation says; true = let radar / rain gauge override it
+
   rainLight:10, rainMod:35, rainHeavy:44,      // dBZ steps: 10-34 light rain, 35-43 moderate (plain "Rain"), 44+ heavy rain
   snowLight:10, snowMod:20, snowHeavy:30,      // snow echoes are weaker, so the steps are lower
   share:.4,                                    // share of the pixels around the spot that must show the echo
@@ -581,6 +583,7 @@ function fzGauge(d){
   const rise2=before?d.rain-before.r:rise;
   return{known:H.length>1,raining:rise2>=.009,rate:rise2*60/FZC.gaugeMin}}
 async function wxFuseApply(w,d){
+  if(!FZC.useRadar)return w;   // the icon and wording are the nearest official NWS/NOAA observation, exactly as reported (radar never changes them unless FZC.useRadar is set to true)
   try{
     const L=fzLoc(),[radar,warn]=await Promise.all([fzRadar(L.lat,L.lon),fzWarn(L.lat,L.lon)]);
     const out=fzDecide({off:{text:w.cond},tF:w.temp,dF:w.dew,rh:w.hum,radar,warn,gauge:fzGauge(d),glm:null,now:Date.now()});
