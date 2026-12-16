@@ -209,7 +209,7 @@ body.tk #alerts.natok #alist{top:53px;bottom:calc(var(--ah,200px) + 14px)}body.t
 #alerts.map #mapAlert{display:block}#alerts.map #alist{display:none}
 #alg{position:absolute;left:8px;top:54px;z-index:5;display:none;flex-direction:column;gap:4px;align-items:flex-start}
 #alerts.map #alg{display:flex}
-#agkey{position:absolute;left:8px;right:8px;bottom:8px;z-index:5;display:none;flex-wrap:wrap;gap:3px 12px;background:rgba(5,11,28,.9);border:1px solid rgba(255,255,255,.35);padding:4px 9px;color:#fff}
+#agkey{position:absolute;left:8px;max-width:calc(100% - 16px);width:fit-content;bottom:8px;z-index:5;display:none;flex-wrap:wrap;gap:3px 12px;background:rgba(5,11,28,.9);border:1px solid rgba(255,255,255,.35);padding:4px 9px;color:#fff}
 #alerts.map #agkey{display:flex}
 #agkey span{display:flex;align-items:center;gap:6px;font:700 14px/1.1 var(--cond);letter-spacing:.7px;text-transform:uppercase;white-space:nowrap}
 #agkey i{width:14px;height:14px;border:1.5px solid transparent;flex:none}#agkey i.w{background-clip:padding-box}
@@ -1060,12 +1060,15 @@ function watchInfo(p){
   const a=[];if(m)a.push("Primary threats include "+m[1].toLowerCase().split(/,\s*|\s+and\s+/).filter(Boolean).join(", ")+".");
   a.push(ins&&ins.length<120?ins:"Stay weather aware and be ready to act.");
   return`<em class="wi">${a.map(esc).join(" ")}</em>`}
+const COLD=/freez|frost|winter|wind chill|extreme cold|cold weather|ice storm|snow|blizzard|sleet|lake effect|hard freeze/i;   // winter / cold-weather alert types
+const endOf=p=>{const a=p.ends?Date.parse(p.ends):1/0,b=p.expires?Date.parse(p.expires):1/0;return Math.min(isNaN(a)?1/0:a,isNaN(b)?1/0:b)};
+const coldGone=p=>COLD.test(p.event||"")&&endOf(p)<=Date.now();   // an expired winter / cold-weather alert is dropped everywhere
 async function loadAlerts(){
   if(ALBUSY&&Date.now()-ALBUSY<20e3)return;ALBUSY=Date.now();   // never stack requests, but never wait more than 20 s on a stuck one
   try{
     const v=locVer;const d=await J(`https://api.weather.gov/alerts/active?point=${LOC.lat},${LOC.lon}`);if(v!==locVer){ALBUSY=0;return}
     const seen=new Set(),list=d.features.map(f=>Object.assign(f.properties,{__g:f.geometry})).filter(p=>!seen.has(p.id||p.event+p.expires)&&seen.add(p.id||p.event+p.expires))
-      .sort((a,b)=>(rank[a.severity]??4)-(rank[b.severity]??4));
+      .filter(p=>!coldGone(p)).sort((a,b)=>(rank[a.severity]??4)-(rank[b.severity]??4));
     lastList=list;checkAnnounce(list);
     const cls=p=>/Warning|Emergency/.test(p.event)?"warning":/Watch/.test(p.event)?"watch":"advisory";
     const _ah=list.length?list.slice(0,4).map(p=>`<div class="item ${cls(p)}"${cls(p)==="watch"?` style="--wc:${alertCol(p)}"`:""}><b>${TS(p.event)}</b><small>${p.expires?`Expires ${fmt(p.expires)} · ${left(p.expires)}`:"Expiration not provided"}</small>${cls(p)==="watch"?watchInfo(p):""}</div>`).join("")+(list.length>4?`<div class="more">+${list.length-4} MORE ACTIVE</div>`:"")
@@ -1264,8 +1267,13 @@ async function zoneGeom(u){
   const pr=(async()=>{for(let a=0;a<3;a++){await zslot();try{const r=await fetch(u);if(r.ok){const j=await r.json(),g=j&&j.geometry;if(g)return g}}catch(e){}finally{zfree()}await new Promise(r=>setTimeout(r,250*(a+1)))}return null})();
   zoneCache.set(u,pr);const g=await pr;if(!g)zoneCache.delete(u);return g;
 }
+const FIPS_ST={"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY","72":"PR","78":"VI"};
+/* county / parish outlines: an alert that is issued by county (SAME codes) is drawn from the real county / parish shapes, NOT from the forecast zones (forecast zones cut some parishes and counties into pieces, which put extra lines through them) */
+const countyUrls=p=>{const sm=(p.geocode&&p.geocode.SAME)||[];if(!sm.length)return null;const u=[];for(const c of sm){const m=/^0?(\d{2})(\d{3})$/.exec(String(c).replace(/^0(?=\d{6}$)/,""));const st=m&&FIPS_ST[m[1]];if(!st||m[2]==="000")return null;u.push(`https://api.weather.gov/zones/county/${st}C${m[2]}`)}return u};
 async function alertGeom(p){
   if(p.__g&&p.__g.type)return[p.__g];
+  const cu=countyUrls(p);
+  if(cu&&cu.length<=500){const gs=(await Promise.all(cu.map(zoneGeom))).filter(Boolean);if(gs.length>=Math.ceil(cu.length*.9)){p.__gmiss=cu.length-gs.length;return gs}}   // (a few counties still loading: fall back to the zones below)
   const zs=(p.affectedZones||[]).slice(0,500),gs=await Promise.all(zs.map(zoneGeom)),out=gs.filter(Boolean);
   p.__gmiss=zs.length-out.length;   // zones that still could not be loaded (retried on the next refresh)
   return out;
@@ -1520,10 +1528,10 @@ function paintSum(near,local){   // no warning/watch at the selected location: s
 }
 async function renderAlertMap(list){
   const v=locVer,box=$("alerts"),isW=p=>/Warning|Emergency|Watch/.test(p.event||"");
-  const local=(list||[]).filter(isW),ids=new Set(local.map(p=>p.id));
+  const local=(list||[]).filter(isW).filter(p=>!coldGone(p)),ids=new Set(local.map(p=>p.id));
   if(!window.L){box.classList.remove("map");paintSum([],local);return}
   if(!local.length){box.classList.remove("map");$("alg").innerHTML="";AM.lg="";AM.kh="";AM.sig="";paintSum([],local);return}   // nothing active at the selected location: show the "No Active Weather Alerts" panel (+ national counts), never the map
-  let near=[];try{near=(await nearbyAlerts(v)).filter(p=>!ids.has(p.id)&&!/Special Marine/.test(p.event))}catch(e){}
+  let near=[];try{near=(await nearbyAlerts(v)).filter(p=>!ids.has(p.id)&&!/Special Marine/.test(p.event)&&!coldGone(p))}catch(e){}
   if(v!==locVer)return;
   paintSum(near,local);
   const nw=near.filter(p=>!/Watch/.test(p.event)),nwa=near.filter(p=>/Watch/.test(p.event)).slice(0,40);
@@ -1553,6 +1561,8 @@ async function renderAlertMap(list){
   const g=L.layerGroup(),torL=[];
   items.forEach(it=>{const p=it.p,c=alertCol(p),watch=/Watch/.test(p.event);if(!it.bb)return;
     const tor=!watch&&/Tornado/i.test(p.event),TF=tor?{renderer:AM.svg||(AM.svg=L.svg({pane:"fr"}))}:{},TC=tor?{...TF,className:"tor-fade"}:{};   // tornado warnings are drawn as SVG so they can fade in and out slowly
+    if(!/Tornado Warning|Severe Thunderstorm Warning|Tornado Emergency/i.test(p.event||"")){   // every county / parish based alert: each county / parish filled in with its own thin outline
+      L.geoJSON(it.fcol,{pane:"fr",interactive:false,style:{color:"#000",weight:.9,opacity:.9,fillColor:c,fillOpacity:watch?(warnHere?.3:.5):.62,lineJoin:"round"}}).addTo(g);return}
     L.geoJSON(it.fcol,{pane:"fr",interactive:false,...TF,   // black line around every polygon (warnings: black casing under a coloured line)
       style:watch?{color:"#000",weight:warnHere?1:1.8,opacity:warnHere?.55:1,fillColor:c,fillOpacity:warnHere?.25:.45,lineJoin:"round"}:{color:"#000",weight:8,opacity:1,fill:false,lineJoin:"round"}}).addTo(g);
     if(!watch){const cl=L.geoJSON(it.fcol,{pane:"fr",interactive:false,...TC,style:{color:c,weight:3.6,opacity:1,fillColor:c,fillOpacity:.25,lineJoin:"round"}}).addTo(g);if(tor)torL.push([cl,c])}});
