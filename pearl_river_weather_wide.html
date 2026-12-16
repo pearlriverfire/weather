@@ -467,11 +467,12 @@ const FZC={
   share:.4,                                    // share of the pixels around the spot that must show the echo
   core:50,                                     // red core: thunderstorm-strength echo
   tsHoldMin:15, rainHoldMin:10,                 // keep the answer this long after the evidence goes away (stops flicker)
+  openClear:50, openScat:40,                  // official sky is clear / few clouds (or scattered) and nothing is reported: radar must show at least this strong an echo (weaker = ground clutter / noise)
   gaugeMin:20,                                 // Station 111 counts as "raining" if its rain total rose in the last N minutes
   radarEveryMin:5, warnEveryMin:5};   // radar and warnings are re-checked every 5 minutes
 const FZST={tsAt:0,rainAt:0,rainType:"",hist:[],radar:null,radarAt:0,warn:null,warnAt:0,src:-1,last:null};
 /* standard NWS reflectivity colours -> dBZ (nearest colour; very different colours are ignored) */
-const N0Q=[[5,4,233,231],[10,1,159,244],[15,3,0,244],[20,2,253,2],[25,1,197,1],[30,0,142,0],[35,253,248,2],[40,229,188,0],[45,253,149,0],[50,253,0,0],[55,212,0,0],[60,188,0,0],[65,248,0,253],[70,152,84,198],[75,253,253,253]];
+const N0Q=[[5,4,233,231],[10,1,159,244],[15,3,0,244],[20,2,253,2],[25,1,197,1],[30,0,142,0],[35,253,248,2],[40,229,188,0],[45,253,149,0],[50,253,0,0],[55,212,0,0],[60,188,0,0],[65,248,0,253],[70,152,84,198]];
 const fzDbz=(r,g,b,a)=>{if(a<80)return 0;let best=0,bd=1e9;for(const c of N0Q){const e=(r-c[1])**2+(g-c[2])**2+(b-c[3])**2;if(e<bd){bd=e;best=c[0]}}return bd<=9000?best:0};
 const fzWetBulbF=(tF,rh)=>{if(tF==null||rh==null)return null;const T=(tF-32)*5/9,R=Math.max(1,Math.min(100,rh));   // Stull (2011)
   const w=T*Math.atan(.151977*Math.sqrt(R+8.313659))+Math.atan(T+R)-Math.atan(R-1.676331)+.00391838*Math.pow(R,1.5)*Math.atan(.023101*R)-4.686035;return w*9/5+32};
@@ -502,9 +503,9 @@ function fzDecide(i){
   const radarWet=!!R&&dbz>=th[0]&&share>=FZC.share;
   const gauge=!!G.raining;if(G.known)why.push("GAUGE "+(gauge?"rain":"dry"));
   // guard: a clear / few-cloud official sky with no gauge rain and only a weak echo is virga or clutter, not rain
-  const skyOpen=(o.sky==="clr"||o.sky==="few")&&!o.wet;
-  const radarOK=radarWet&&!(skyOpen&&!gauge&&dbz<FZC.rainMod);
-  if(radarWet&&!radarOK)why.push("ECHO IGNORED (clear sky, no gauge)");
+  const openMin=(!o.wet&&!gauge)?(!o.text?FZC.openClear:(o.sky==="clr"||o.sky==="few")?FZC.openClear:o.sky==="sct"?FZC.openScat:0):0;   // (no official report at all counts as "clear": radar then needs a strong echo)   // the official report (Weather + Sky Cond.) is the answer unless radar is clearly showing precipitation
+  const radarOK=radarWet&&!(openMin&&dbz<openMin);
+  if(radarWet&&!radarOK)why.push("ECHO IGNORED (official sky "+o.sky+", no gauge rain, echo under "+openMin+" dBZ)");
   // ---- intensity: the strongest of radar, gauge and the official word
   let lvl=0;                                  // 1 light, 2 moderate, 3 heavy
   if(radarOK)lvl=dbz>=th[2]?3:dbz>=th[1]?2:1;
