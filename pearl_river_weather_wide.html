@@ -58,7 +58,8 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 .ft b{flex:1.25;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffc78a,#fff0a6);color:#0b1a44;font:800 calc(var(--tf,33)*var(--u))/1 var(--num);white-space:nowrap}
 .ft.tn b{background:linear-gradient(180deg,#a6d3f8,#8cc3f2)}
 .ft span.lo{flex:1;height:72%;align-self:flex-end;display:flex;align-items:center;justify-content:center;padding-top:calc(2*var(--u));background:linear-gradient(180deg,#a6d3f8,#8cc3f2);color:#0b1a44;font:800 calc(var(--tf,33)*.85*var(--u))/1 var(--num);white-space:nowrap}
-.adb{position:absolute;left:0;bottom:100%;background:#a9dcff;color:#0a2a5e;font:800 calc(11*var(--u))/calc(17*var(--u)) var(--num);letter-spacing:calc(.3*var(--u));min-width:calc(90*var(--u));padding:0 calc(6*var(--u));box-sizing:border-box;height:calc(17*var(--u));text-align:center;white-space:nowrap;overflow:hidden}
+.adw{position:absolute;left:0;bottom:100%;z-index:7;display:flex;flex-direction:column-reverse;align-items:flex-start;white-space:nowrap}
+.adb{position:static;background:#d6001c;color:#fff;font:800 calc(11*var(--u))/calc(17*var(--u)) var(--num);letter-spacing:calc(.3*var(--u));min-width:calc(90*var(--u));padding:0 calc(6*var(--u));box-sizing:border-box;height:calc(17*var(--u));text-align:center;white-space:nowrap;overflow:hidden}
 .fs{flex:none;height:calc(30*var(--u));background:#d9dde4;color:#0b1a44;font:800 calc(var(--fs,18)*var(--u))/calc(30*var(--u)) var(--cond);letter-spacing:calc(.5*var(--u));text-transform:uppercase;white-space:nowrap;overflow:hidden;padding:0 calc(3*var(--u))}
 .fx{flex:none;height:calc(38*var(--u));background:#06102c;color:#dbe6f8;font:700 calc(var(--fs,19)*var(--u))/calc(38*var(--u)) var(--cond);letter-spacing:calc(.4*var(--u));white-space:nowrap;overflow:hidden;text-transform:uppercase;padding:0 calc(7*var(--u))}
 .fx svg{width:.95em;height:.95em;vertical-align:-.14em;margin-right:.3em}
@@ -582,6 +583,7 @@ function fzGauge(d){
   const win=H.filter(x=>now-x.t<=FZC.gaugeMin*6e4),rise=win.length?d.rain-win[0].r:0,before=H.filter(x=>now-x.t>FZC.gaugeMin*6e4).pop();
   const rise2=before?d.rain-before.r:rise;
   return{known:H.length>1,raining:rise2>=.009,rate:rise2*60/FZC.gaugeMin}}
+window.__build="official-obs-only 2026-12-16 08:45";   // type __build in the browser console: it tells you which copy of this file the page is really running
 async function wxFuseApply(w,d){
   if(!FZC.useRadar)return w;   // the icon and wording are the nearest official NWS/NOAA observation, exactly as reported (radar never changes them unless FZC.useRadar is set to true)
   try{
@@ -636,7 +638,7 @@ function fitTiles(){document.querySelectorAll("#fc .fx,#fc .fn").forEach(e=>{e.s
 function setView(v){VIEW=v;$("fcTitle").textContent=v==="day"?"Hourly Forecast":"Weekly Forecast";$("fcBtn").textContent=v==="day"?"Click for weekly forecast":"Click for hourly forecast";
   $("fcw").classList.toggle("hv",v==="day");ANIM=true;loadForecast()}   // the tiles (and their grid) are swapped together once the new ones are ready, so no half-and-half flash
 /* hourly view: 6 days; starts at 9 PM tonight, and from 9 PM on at the next hour (the hour that just began drops off) */
-let HPER=null,HFIRST=0,HHOUR=-1;window.__build="hourly-next-hour 2026-12-13 21:19";
+let HPER=null,HFIRST=0,HHOUR=-1;
 async function loadHourly(){HPER=(await J(PT.forecastHourly)).properties.periods;renderHourly()}
 function renderHourly(){
   const per=HPER,now=Date.now();if(!per||!per.length)return;
@@ -680,9 +682,33 @@ function dayAlerts(list,k,tz){
 const daBadge=(al,cls)=>al.map(x=>`<em class="${cls||"adb"}" style="background:${x.c};color:${daTxt(x.c)}">${x.t}</em>`).join("");
 let DAL=[],DAS="";
 async function loadDayAlerts(){try{const j=await J(`https://api.weather.gov/alerts/active?point=${C.lat},${C.lon}`);DAL=(j.features||[]).map(f=>f.properties);const s=DAL.map(p=>p.id||p.event).join();if(s!==DAS){DAS=s;if(PT&&VIEW!=="day")loadForecast()}}catch(e){}}
-async function loadForecast(){
+let __spcSig="";
+/* ALERT DAY (red box): any day the SPC convective outlook has a Marginal risk or higher over this location (days 4-8: a 15% / 30% area). Turns itself on, no editing needed */
+const SPCRK=["TSTM","MRGL","SLGT","ENH","MDT","HIGH"],SPC_B="https://mapservices.weather.noaa.gov/vector/rest/services/outlooks/SPC_wx_outlks/MapServer/";
+const riskCat=t=>{t=String(t||"").toUpperCase();return /NO SEVERE|NO AREA/.test(t)?null:/\bHIGH\b/.test(t)?"HIGH":/MODERATE|\bMDT\b/.test(t)?"MDT":/ENHANCED|\bENH\b/.test(t)?"ENH":/SLIGHT|\bSLGT\b/.test(t)?"SLGT":/MARGINAL|\bMRGL\b/.test(t)?"MRGL":/TSTM|THUNDERSTORM/.test(t)?"TSTM":null};
+const strs=f=>Object.values((f&&f.attributes)||{}).filter(x=>typeof x==="string"&&x.trim());
+const spcQ=u=>J(u+"?"+new URLSearchParams({f:"json",where:"1=1",geometry:JSON.stringify({x:C.lon,y:C.lat,spatialReference:{wkid:4326}}),geometryType:"esriGeometryPoint",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:"*",returnGeometry:"false"}));
+let SPCD=new Set(),SPCAT=0,SPCTZ="America/Chicago";
+async function loadSpcDays(){
+  if(Date.now()-SPCAT<30*60e3)return false;SPCAT=Date.now();
   try{
-    const pt=(await J(`https://api.weather.gov/points/${C.lat},${C.lon}`)).properties,tz=pt.timeZone||"America/Chicago";
+    const meta=await J(SPC_B+"?f=json"),Ls=(meta.layers||[]).filter(l=>!(l.subLayerIds&&l.subLayerIds.length)),pick={};
+    for(const l of Ls){const m=/day\s*([1-8])\b/i.exec(l.name);if(!m)continue;const n=+m[1];
+      if(n<=3){if(/categor/i.test(l.name)&&!/label/i.test(l.name))pick[n]=l.id}
+      else if(!/cig|hatch|label|text/i.test(l.name)&&pick[n]==null)pick[n]=l.id}
+    const key=ms=>new Intl.DateTimeFormat("en-CA",{timeZone:SPCTZ}).format(new Date(ms)),out=new Set();
+    await Promise.all(Object.keys(pick).map(async n=>{
+      try{const d=await spcQ(SPC_B+pick[n]+"/query");let hit=false;
+        for(const f of (d.features||[])){if(+n>=4){hit=true;break}const raw=strs(f).find(x=>/^(TSTM|MRGL|SLGT|ENH|MDT|HIGH|GENERAL THUNDERSTORMS)/i.test(x.trim()))||strs(f).find(x=>/risk|thunderstorm|general/i.test(x))||"",k=riskCat(raw);if(k&&SPCRK.indexOf(k)>=1){hit=true;break}}
+        if(hit)out.add(key(Date.now()+(+n-1)*864e5))}catch(e){}}));
+    const sig=[...out].sort().join(),old=[...SPCD].sort().join();SPCD=out;return sig!==old;
+  }catch(e){SPCAT=0;return false}
+}
+const adayBadge=k=>SPCD.has(k)?'<em class="adb" style="background:#d6001c;color:#fff">ALERT DAY</em>':"";
+async function loadForecast(){
+  loadSpcDays().then(ch=>{if(ch&&PT&&VIEW!=="day")loadForecast()}).catch(()=>{});
+  try{
+    const pt=(await J(`https://api.weather.gov/points/${C.lat},${C.lon}`)).properties,tz=pt.timeZone||"America/Chicago";SPCTZ=tz;
     PT=pt;TZ=tz;if(VIEW==="day"){await loadHourly();return}
     const per=(await J(pt.forecast)).properties.periods;
     const key=iso=>new Intl.DateTimeFormat("en-CA",{timeZone:tz}).format(new Date(iso));
@@ -702,7 +728,7 @@ async function loadForecast(){
     if(!list.length)return;
     $("fc").classList.remove("hrs");$("fc").innerHTML=list.map((f,ix)=>{const mn=Math.min(...[f.hi,f.lo].filter(x=>x!=null)),al=dayAlerts(DAL,f.k,tz);
       return `<div class="fr${f.we?" we":""}${f.label==="TODAY"||f.label==="TONIGHT"?" now":""}" style="--i:${ix}"><div class="fn">${f.label}</div><div class="fi">${icon(f.sum,f.night)}${f.pop>0?`<b class="pp">${DROP}${f.pop}%</b>`:""}</div>
-      <div class="ft${f.label==="TONIGHT"?" tn":""}"><b>${f.hi==null?(f.lo==null?"--":Math.round(f.lo)+"°"):Math.round(f.hi)+"°"}</b>${f.hi==null||f.lo==null?"":`<span class="lo">${Math.round(f.lo)}°</span>`}${daBadge(al)}</div>
+      <div class="ft${f.label==="TONIGHT"?" tn":""}"><b>${f.hi==null?(f.lo==null?"--":Math.round(f.lo)+"°"):Math.round(f.hi)+"°"}</b>${f.hi==null||f.lo==null?"":`<span class="lo">${Math.round(f.lo)}°</span>`}${(adayBadge(f.k)+daBadge(al))?`<span class="adw">${adayBadge(f.k)}${daBadge(al)}</span>`:""}</div>
       <div class="fx"><span>${f.wind?WIND:""}${esc(f.wind)}</span></div></div>`}).join("");
     calcU();document.querySelectorAll("#fc .fx,#fc .fn").forEach(e=>{e.style.removeProperty("--fs");const m=e.classList.contains("fn")?26:19;for(let z=m;z>=8;z-=.5){e.style.setProperty("--fs",z);const w=e.classList.contains("fx")?e.firstElementChild.offsetWidth+14*U:e.scrollWidth;if(w<=e.clientWidth+1)break}});
     playIn();postH();
