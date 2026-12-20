@@ -727,7 +727,7 @@ async function loadForecast(){
         wind:(p.windDirection||"")+" "+String(p.windSpeed||"").trim(),pop:Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0}});
     if(!list.length)return;
     $("fc").classList.remove("hrs");$("fc").innerHTML=list.map((f,ix)=>{const mn=Math.min(...[f.hi,f.lo].filter(x=>x!=null)),al=dayAlerts(DAL,f.k,tz);
-      return `<div class="fr${f.we?" we":""}${f.label==="TODAY"||f.label==="TONIGHT"?" now":""}" style="--i:${ix}"><div class="fn">${f.label}</div><div class="fi">${icon(f.sum,f.night)}${f.pop>0?`<b class="pp">${DROP}${f.pop}%</b>`:""}</div>
+      return `<div class="fr${f.we&&!(SPCD.has(f.k)||al.length)?" we":""}${f.label==="TODAY"||f.label==="TONIGHT"?" now":""}" style="--i:${ix}"><div class="fn">${f.label}</div><div class="fi">${icon(f.sum,f.night)}${f.pop>0?`<b class="pp">${DROP}${f.pop}%</b>`:""}</div>
       <div class="ft${f.label==="TONIGHT"?" tn":""}"><b>${f.hi==null?(f.lo==null?"--":Math.round(f.lo)+"°"):Math.round(f.hi)+"°"}</b>${f.hi==null||f.lo==null?"":`<span class="lo">${Math.round(f.lo)}°</span>`}${(adayBadge(f.k)+daBadge(al))?`<span class="adw">${adayBadge(f.k)}${daBadge(al)}</span>`:""}</div>
       <div class="fx"><span>${f.wind?WIND:""}${esc(f.wind)}</span></div></div>`}).join("");
     calcU();document.querySelectorAll("#fc .fx,#fc .fn").forEach(e=>{e.style.removeProperty("--fs");const m=e.classList.contains("fn")?26:19;for(let z=m;z>=8;z-=.5){e.style.setProperty("--fs",z);const w=e.classList.contains("fx")?e.firstElementChild.offsetWidth+14*U:e.scrollWidth;if(w<=e.clientWidth+1)break}});
