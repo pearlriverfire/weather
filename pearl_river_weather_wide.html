@@ -583,7 +583,7 @@ function fzGauge(d){
   const win=H.filter(x=>now-x.t<=FZC.gaugeMin*6e4),rise=win.length?d.rain-win[0].r:0,before=H.filter(x=>now-x.t>FZC.gaugeMin*6e4).pop();
   const rise2=before?d.rain-before.r:rise;
   return{known:H.length>1,raining:rise2>=.009,rate:rise2*60/FZC.gaugeMin}}
-window.__build="official-obs-only 2026-12-16 08:45";   // type __build in the browser console: it tells you which copy of this file the page is really running
+   // type __build in the browser console: it tells you which copy of this file the page is really running
 async function wxFuseApply(w,d){
   if(!FZC.useRadar)return w;   // the icon and wording are the nearest official NWS/NOAA observation, exactly as reported (radar never changes them unless FZC.useRadar is set to true)
   try{
@@ -705,6 +705,7 @@ async function loadSpcDays(){
   }catch(e){SPCAT=0;return false}
 }
 const adayBadge=k=>SPCD.has(k)?'<em class="adb" style="background:#d6001c;color:#fff">ALERT DAY</em>':"";
+window.__build="no-weekend-blue-on-alert-days 2026-12-20";   // type __build in the browser console to see which copy of this file is running
 async function loadForecast(){
   loadSpcDays().then(ch=>{if(ch&&PT&&VIEW!=="day")loadForecast()}).catch(()=>{});
   try{
