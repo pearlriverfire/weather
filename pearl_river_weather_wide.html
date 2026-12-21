@@ -612,7 +612,7 @@ async function loadWx(){
   const rs=await Promise.allSettled(sts.map(st=>obsNow(st)));
   const lastK=rs.filter(r=>r.status==="fulfilled").map(r=>r.value.properties).find(o=>o&&ctext(o)&&Date.now()-Date.parse(o.timestamp)<8*36e5);   // newest official report with a condition; the forecast is never shown as current weather
   const obs=rs.filter(r=>r.status==="fulfilled").map(r=>r.value.properties).filter(o=>o&&Date.now()-Date.parse(o.timestamp)<3*36e5);
-  const newest=Math.max(0,...obs.filter(o=>num(o.temperature)!=null).map(o=>Date.parse(o.timestamp))),base=obs.find(o=>num(o.temperature)!=null&&newest-Date.parse(o.timestamp)<=20*60e3);
+  const newest=Math.max(0,...obs.filter(o=>num(o.temperature)!=null).map(o=>Date.parse(o.timestamp))),base=obs.find(o=>num(o.temperature)!=null);
   if(base){
     const pick=f=>{for(const o of obs){const x=num(o[f]);if(x!=null)return x}return null};
     const wo=obs.find(o=>num(o.windSpeed)!=null)||{},ws=num(wo.windSpeed),wd=num(wo.windDirection),g=num(wo.windGust);
