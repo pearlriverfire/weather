@@ -53,8 +53,13 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 .fr.we .fi{background:linear-gradient(180deg,#a9b9d6,#d3dcee)}
 .pp{position:absolute;top:calc(6*var(--u));right:calc(7*var(--u));z-index:9;display:flex;align-items:center;gap:calc(4*var(--u));font:800 calc(28*var(--u))/1 var(--cond);letter-spacing:calc(.5*var(--u));color:#000;text-shadow:0 0 2px #fff,0 0 3px #fff,0 1px 2px rgba(255,255,255,.9)}
 .pp svg{width:calc(21*var(--u));height:calc(21*var(--u));flex:none}
-.ft{position:relative;z-index:6;flex:none;height:calc(58*var(--u));display:flex;margin-top:calc(-1*var(--u));background:#fff}
+.ft{position:relative;z-index:6;flex:none;height:calc(58*var(--u));display:flex;margin-top:calc(-1*var(--u));background:transparent}
 .fr.we .ft{background:#d3dcee}
+/* weekly day box: one continuous gray background behind icon area and hi/lo row (no white strip above the low) */
+#fc:not(.hrs) .fr{--fnh:calc(38*var(--u));--fsh:calc(30*var(--u));--fxh:calc(38*var(--u));background-image:linear-gradient(180deg,#c9ced6,#f1f3f6);background-repeat:no-repeat;background-position:0 var(--fnh);background-size:100% calc(100% - var(--fnh) - var(--fsh) - var(--fxh))}
+#fc:not(.hrs) .fr:not(.we) .fi{background:none}
+#fc.hrs .ft{background:#fff}
+
 .ft b{flex:1.25;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffc78a,#fff0a6);color:#0b1a44;font:800 calc(var(--tf,33)*var(--u))/1 var(--num);white-space:nowrap}
 .ft.tn b{background:linear-gradient(180deg,#a6d3f8,#8cc3f2)}
 .ft span.lo{flex:1;height:72%;align-self:flex-end;display:flex;align-items:center;justify-content:center;padding-top:calc(2*var(--u));background:linear-gradient(180deg,#a6d3f8,#8cc3f2);color:#0b1a44;font:800 calc(var(--tf,33)*.85*var(--u))/1 var(--num);white-space:nowrap}
