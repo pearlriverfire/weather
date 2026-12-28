@@ -421,7 +421,7 @@ body.tk #lower.fc .fi .pp{font-size:20.7px;top:3%;right:4%}
 /* New Year's Eve / New Year's Day */
 #fcDays .fd .fn,body.tk #lower.fc #fcDays .fd .fn{position:relative;z-index:8}   /* the time / day box is always in front of the weather icon */
 /* wind key along the whole bottom of the map */
-.mkey#tcurKey,.mkey#tfutKey,.mkey#wcurKey,.mkey#wfutKey{left:0;right:0;bottom:0;width:auto;padding:0 0 5px;border:0;border-top:2px solid #fff;background:#071230}.mkey#wcurKey.no,.mkey#wfutKey.no{display:none!important}
+.mkey#tcurKey,.mkey#tfutKey,.mkey#wcurKey,.mkey#wfutKey{left:0;right:0;bottom:0;width:auto;padding:0 0 5px;border:0;border-top:2px solid rgba(255,255,255,.85);background:linear-gradient(180deg,rgba(214,230,255,.34),rgba(130,168,232,.2) 55%,rgba(150,186,245,.27));box-shadow:none;-webkit-backdrop-filter:blur(9px) saturate(1.3);backdrop-filter:blur(9px) saturate(1.3)}.mkey .wl b{text-shadow:0 1px 2px rgba(0,5,20,.95),0 0 4px rgba(0,5,20,.8)}.mkey#wcurKey.no,.mkey#wfutKey.no{display:none!important}
 .mkey .wb{height:14px;background:#56644f}.mkey .wb u{display:block;height:100%}.mkey .wl{display:flex;height:21px}.mkey .wl b{flex:1 1 0;min-width:0;text-align:center;font:800 19px/22px var(--cond);color:#fff;letter-spacing:.3px;white-space:nowrap}.mkey .wl small{font-size:12px;margin-left:2px}.mkey .wl.sm b{font-size:15px;letter-spacing:-.2px}
 #fcDays{position:relative}#fcDays .fd.ny.ny{background-image:linear-gradient(180deg,#0c1c50,#2c4795)}#fcDays .fd.ny.ny .fi,#fcDays .fd.ny.ny .ft.lo{background:none}#fcDays .fd.ny .pp{color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000}
 #fcDays .fd.ny .fn:not(.hl){background:linear-gradient(180deg,#fff0a8,#f4b81e 55%,#c98a00);color:#1a1200;text-shadow:none;display:grid;place-items:center}#fcDays .fd.ny .fn:not(.hl) b{grid-area:1/1;font:inherit;white-space:nowrap;animation:nyA 7s ease-in-out infinite}#fcDays .fd.ny .fn:not(.hl) b+b{animation-delay:-3.5s}
@@ -3856,7 +3856,7 @@ function syncAlertScenes(force){
   else if(pinNow()||(was===PINSC)){clearTimeout(schedT);advance()}
 }
 setInterval(()=>{try{syncAlertScenes()}catch(e){}},4000);
-const KEY_DELAY=2200;   /* ms after a map scene starts before its key fades in (the map itself fades in over 1.2 s) */
+const KEY_DELAY=1000;   /* ms after a map scene starts before its key fades in (the map itself fades in over 1.2 s) */
 let _wv=-1;setInterval(()=>{if(_wv!==locVer&&window.L){_wv=locVer;const v=locVer;setTimeout(()=>{if(v===locVer&&!(curSc&&curSc.type==="tfut"))prepTemp("tfut").catch(()=>{})},7000)}},2000);   /* city forecasts are fetched ahead of time after a location change */
 async function advance(){
   clearTimeout(schedT);const v=sceneVer,n=scenes.length,my=++advN;   // every advance supersedes any older one still waiting
