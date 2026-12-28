@@ -171,6 +171,7 @@ html,body{background:transparent;font-family:var(--cond);color:#f5f7fb}
 #fcSw button:focus-visible{outline:calc(2*var(--u)) solid #ffd23a;outline-offset:calc(1*var(--u))}
 /* ===== shift colour line across the very top of each day ===== */
 .shf{flex:none;display:block;height:calc(10*var(--u));border-top:calc(2*var(--u)) solid #fff;position:relative;z-index:9;text-decoration:none}
+.shf.og::after{content:"";position:absolute;right:0;top:0;bottom:0;width:calc(14*var(--u));background:#ff8c00}
 .shf.green{background:#17b34a}.shf.blue{background:#1e8bff}.shf.red{background:#e3141e}
 #fc.hrs .shf{height:calc(6*var(--u));border-top-width:calc(1.5*var(--u))}
 #fc:not(.hrs) .fr{--fnh:calc(48*var(--u))!important}
@@ -751,7 +752,10 @@ function nyLoop(t){for(let i=NYW.length;i--;)if(!NYW[i].c.isConnected)NYW.splice
   requestAnimationFrame(nyLoop);if(window.nyHold||t-nyT<30)return;const dt=Math.min(.05,(t-(nyT||t))/1e3);nyT=t;if(dt>0&&!document.hidden)for(const w of NYW)nyStep(w,dt)}   // about 30 pictures a second, and only while the forecast is up
 /* shift colour of a calendar day: 2 days green, 2 days blue, 2 days red, over and over. December 28, 2026 is the first green day; works for any date before or after it */
 const SHIFT0=Date.UTC(2026,11,28)/864e5,shiftOf=k=>{const q=String(k).split("-"),n=Date.UTC(+q[0],q[1]-1,+q[2])/864e5-SHIFT0;return["green","blue","red"][Math.floor((((n%6)+6)%6)/2)]};
-const SHIFT_HOUR=7,shiftAt=t=>{const o={};new Intl.DateTimeFormat("en-US",{timeZone:TZ,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit"}).formatToParts(new Date(t)).forEach(x=>o[x.type]=+x.value);return shiftOf(new Date(Date.UTC(o.year,o.month-1,o.day-(o.hour%24<SHIFT_HOUR?1:0))).toISOString().slice(0,10))};
+const SHIFT_HOUR=7,shiftDay=t=>{const o={};new Intl.DateTimeFormat("en-US",{timeZone:TZ,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit"}).formatToParts(new Date(t)).forEach(x=>o[x.type]=+x.value);return new Date(Date.UTC(o.year,o.month-1,o.day-(o.hour%24<SHIFT_HOUR?1:0))).toISOString().slice(0,10)};
+/* orange crew: on for 24 hours (7 AM to 7 AM), off for 48, over and over. December 29, 2026 is an on day */
+const orangeOf=k=>{const q=String(k).split("-"),n=Date.UTC(+q[0],q[1]-1,+q[2])/864e5-SHIFT0-1;return((n%3)+3)%3===0};
+const shiftLine=k=>{const c=shiftOf(k),g=orangeOf(k);return`<u class="shf ${c}${g?" og":""}" title="${c.toUpperCase()} SHIFT${g?" + ORANGE":""}"></u>`};
 let VIEW="week",PT=null,TZ="America/Chicago",ANIM=false;
 function playIn(){if(!ANIM)return;ANIM=false;const f=$("fc");f.classList.remove("fcin");void f.offsetWidth;f.classList.add("fcin");clearTimeout(playIn.t);playIn.t=setTimeout(()=>f.classList.remove("fcin"),4200)}
 function fitTiles(){document.querySelectorAll("#fc .fx,#fc .fr:not(.nye):not(.nyd) .fn").forEach(e=>{e.style.removeProperty("--fs");const m=e.classList.contains("fn")?26:19;for(let z=m;z>=8;z-=.5){e.style.setProperty("--fs",z);const w=e.classList.contains("fx")?e.firstElementChild.offsetWidth+14*U:e.scrollWidth;if(w<=e.clientWidth+1)break}})}
@@ -776,7 +780,7 @@ function renderHourly(){
       lab=new Intl.DateTimeFormat("en-US",{hour:"numeric",timeZone:TZ}).format(new Date(p.startTime)),dt=(new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:TZ}).format(new Date(p.startTime))+" "+new Intl.DateTimeFormat("en-US",{month:"numeric",day:"numeric",timeZone:TZ}).format(new Date(p.startTime))).toUpperCase(),wind=(p.windDirection||"")+" "+String(p.windSpeed||"").replace(/\s*mph/i,"").replace(/\s*to\s*/i," to ").trim(),
       mn=p.temperature;
     const nm=/-01-01$/.test(new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date(p.startTime)))&&hr(p.startTime)===0;
-    return `<div class="fr${nm?" ny nym":""}" style="--i:${ix%6}"><u class="shf ${shiftAt(p.startTime)}" title="${shiftAt(p.startTime).toUpperCase()} SHIFT"></u><div class="fn"><span>${lab}</span><small>${dt}</small></div><div class="fi">${icon(fcIc(p.icon,p.shortForecast),!p.isDaytime)}${pp>0?`<b class="pp">${DROP}${pp}%</b>`:""}</div>
+    return `<div class="fr${nm?" ny nym":""}" style="--i:${ix%6}">${shiftLine(shiftDay(p.startTime))}<div class="fn"><span>${lab}</span><small>${dt}</small></div><div class="fi">${icon(fcIc(p.icon,p.shortForecast),!p.isDaytime)}${pp>0?`<b class="pp">${DROP}${pp}%</b>`:""}</div>
       <div class="ft${p.isDaytime?"":" tn"}"><b>${Math.round(mn)}°</b></div>
       <div class="fx"><span>${wind.trim()?WIND:""}${esc(wind)}${wind.trim()?" mph":""}</span></div></div>`}).join("");
   calcU();fitTiles();
@@ -849,7 +853,7 @@ async function loadForecast(){
         wind:(p.windDirection||"")+" "+String(p.windSpeed||"").trim(),pop:Number.isFinite(pop)?(pop<9?0:Math.round(pop/10)*10):0}});
     if(!list.length)return;
     $("fc").classList.remove("hrs");$("fc").innerHTML=list.map((f0,ix)=>{const f=dayRain(f0),ny=nyOf(f),mn=Math.min(...[f.hi,f.lo].filter(x=>x!=null)),al=dayAlerts(DAL,f.k,tz);
-      return `<div class="fr${ny?` ny ny${ny}`:""}${f.we?" we":""}${f.label==="TODAY"||f.label==="TONIGHT"?" now":""}" style="--i:${ix}"><u class="shf ${shiftOf(f.k)}" title="${shiftOf(f.k).toUpperCase()} SHIFT"></u><div class="fn">${ny?`<b>${f.label}</b><b>NEW YEAR'S ${ny==="e"?"EVE":"DAY"}</b>`:f.label}</div><div class="fi">${ny?`<i class="nyg ${ny}${ny==="e"&&f.pop>0?f.ap?" l":" p":""}"></i>${ny==="d"?`<i class="nyy">${f.k.slice(0,4)}</i>`:""}`:""}${icon(f.raw||f.sum,f.night)}${f.pop>0?`<b class="pp">${DROP}<span>${f.pop}%</span>${f.ap?`<small>${f.ap}</small>`:""}</b>`:""}</div>
+      return `<div class="fr${ny?` ny ny${ny}`:""}${f.we?" we":""}${f.label==="TODAY"||f.label==="TONIGHT"?" now":""}" style="--i:${ix}">${shiftLine(f.k)}<div class="fn">${ny?`<b>${f.label}</b><b>NEW YEAR'S ${ny==="e"?"EVE":"DAY"}</b>`:f.label}</div><div class="fi">${ny?`<i class="nyg ${ny}${ny==="e"&&f.pop>0?f.ap?" l":" p":""}"></i>${ny==="d"?`<i class="nyy">${f.k.slice(0,4)}</i>`:""}`:""}${icon(f.raw||f.sum,f.night)}${f.pop>0?`<b class="pp">${DROP}<span>${f.pop}%</span>${f.ap?`<small>${f.ap}</small>`:""}</b>`:""}</div>
       <div class="ft${f.label==="TONIGHT"?" tn":""}"><b>${f.hi==null?(f.lo==null?"--":Math.round(f.lo)+"°"):Math.round(f.hi)+"°"}</b>${f.hi==null||f.lo==null?"":`<span class="lo">${Math.round(f.lo)}°</span>`}${(adayBadge(f.k)+daBadge(al))?`<span class="adw">${adayBadge(f.k)}${daBadge(al)}</span>`:""}</div>
       <div class="fx"><span>${f.wind?WIND:""}${esc(f.wind)}</span></div></div>`}).join("");
     calcU();document.querySelectorAll("#fc .fx,#fc .fr:not(.nye):not(.nyd) .fn").forEach(e=>{e.style.removeProperty("--fs");const m=e.classList.contains("fn")?26:19;for(let z=m;z>=8;z-=.5){e.style.setProperty("--fs",z);const w=e.classList.contains("fx")?e.firstElementChild.offsetWidth+14*U:e.scrollWidth;if(w<=e.clientWidth+1)break}});
